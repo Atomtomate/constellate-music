@@ -1,0 +1,18 @@
+.DS_Store
+Thumbs.db
+.env
+.claude/settings.local.json
+.claude/worktrees/
+# The owner's own data never enters this public repository: an export, a database.
+*.csv
+*.jsonl
+*.zip
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+# Invented examples for the tests are the exception.
+!**/tests/**
+__pycache__/
+# Working files of a session: a review report, a plan. What matters goes into the pull request.
+.work/

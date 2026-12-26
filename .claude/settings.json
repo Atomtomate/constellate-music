@@ -1,0 +1,21 @@
+{
+  "autoCompactWindow": 400000,
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/scripts/cloud_start.py\"",
+            "timeout": 120
+          },
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "awk '/^## /{p=($0~/^## Sessions/)} /^<!-[-]/{c=1} p&&!c; /-[-]>/{c=0}' \"$CLAUDE_PROJECT_DIR/.claude/agents.local.md\" 2>/dev/null || true"
+          }
+        ]
+      }
+    ]
+  }
+}
