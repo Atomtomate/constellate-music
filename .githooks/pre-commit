@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs the build's checks before the commit exists; they take a few seconds. To commit past them
+# once: `git commit --no-verify`. The build still stands behind it.
+cd "$(git rev-parse --show-toplevel)" || exit 0
+exec python scripts/gates.py

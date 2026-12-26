@@ -1,0 +1,42 @@
+name: Record
+
+# The documents, the checks' own tests, and what a pull request says about its review. `edited`
+# and `ready_for_review` are named because the last check reads the pull request's text.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Each merge to main is the only run that will ever vouch for it, so none is cancelled there.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # check_pr.py compares the commit that was reviewed with the branch and with main.
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - run: python scripts/check_docs.py
+
+      - run: python -m unittest discover scripts/tests
+
+      - name: A ready pull request says what was reviewed, and waits on nothing
+        run: python scripts/check_pr.py
+        env:
+          GH_TOKEN: ${{ github.token }}
