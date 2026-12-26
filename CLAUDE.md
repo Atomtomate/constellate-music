@@ -46,7 +46,7 @@ One line each, dated. A decision that needs its reasons argued gets a file under
 - Music and Contacts are projects of their own from the start, so that a change finds its place (the
   owner, 2026-12-26). The borders are the table below.
 - The first need is saving bands, so that a concert can point to its band; the first version is to
-  be usable before a concert in January (the owner, 2026-12-26).
+  be usable by January 2027 (the owner, 2026-12-26).
 - The service on the owner's server holds the one true copy. A program on their PC keeps a copy of
   its own up to date over the service's contract, never by reading its database, and can only read
   while offline (the owner, 2026-12-26).
@@ -57,12 +57,17 @@ One line each, dated. A decision that needs its reasons argued gets a file under
   and the
   [conventions](https://github.com/Atomtomate/constellate/blob/main/docs/03-architecture.md#conventions)
   for errors, request ids, paging and times.
+- Open, with the owner and Constellate: whether a band here is also the artist of Constellate's
+  collection, which
+  [M2](https://github.com/Atomtomate/constellate/blob/main/docs/07-roadmap.md#m2--the-collection)
+  begins with and ADR-0006 leans to placing in Music (2026-12-26). It is settled before the first
+  table.
 
 ### What belongs to which project
 
 | Project | Holds | Not |
 |---|---|---|
-| Events | What has a date, concerts included; to-dos; the calendar address other calendars read | Who a band or a person is |
+| Events | What has a date: an event with its time, place, note and links; to-dos; the calendar address other calendars read | Who a band or a person is |
 | Music (here) | Bands | Concerts, which are events that point to a band |
 | Contacts | People and how to reach them | Meetings, which are events that point to a person |
 | Board game tracker | Games, finished plays and their results | An evening still to come, which is an event |

@@ -12,4 +12,4 @@ They run on a bare Python 3.11 or newer, with nothing to install, and start git 
 | `check_pr.py` | Does a pull request marked ready go into `main`, wait on nothing, and name the commit that was reviewed, with no code changed after it? | The build |
 | `review_briefs.py` | Prints the brief for `pr-review`, and says when the agents are out of date. | The session, once per pull request |
 
-They came from Constellate's events repository, whose copies are the older ones.
+Taken from `Atomtomate/constellate-events` at `f7d1d86`.
