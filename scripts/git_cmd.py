@@ -1,7 +1,7 @@
 """Run git for the scripts here. One place, since each of these was learned at a price:
 
 - `core.fsmonitor=false`. The system setting on the owner's PC starts a daemon in every repository
-  git looks at, and one in a test's throwaway repository hung a push for ten minutes (Constellate's issue #36).
+  git looks at, and one in a test's throwaway repository hung a push for ten minutes (Constellate#36).
 - `core.quotePath=false`. Without it a name such as `api/müller.json` comes in quotes and with
   escapes, and then begins with no folder and ends in no ending that a check looks for.
 - Not the repository a hook was started for. Git names it in the environment, and a git command
