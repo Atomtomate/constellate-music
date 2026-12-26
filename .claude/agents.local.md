@@ -20,8 +20,8 @@ Not yet. Until the first piece writes one, read the imports.
 
 ## Where direction and the record live
 
-- Direction: the root [`CLAUDE.md`](../CLAUDE.md#decisions)'s decisions, and Constellate's documents
-  where it links them.
+- Direction: [`ROLE.md`](../ROLE.md), the root [`CLAUDE.md`](../CLAUDE.md#decisions)'s decisions,
+  and Constellate's documents where they link them.
 - The plan of a piece, and what is in flight: the open pull requests' texts.
 - Friction notes: [`docs/friction/`](../docs/friction/README.md).
 

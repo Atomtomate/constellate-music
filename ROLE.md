@@ -1,7 +1,7 @@
 # The role of Music
 
-Music is the one place in [Constellate](https://github.com/Atomtomate/constellate) that knows who a
-band is.
+Music keeps the bands of [Constellate](https://github.com/Atomtomate/constellate), so that a concert
+can point to one.
 
 **It holds** bands.
 

@@ -45,11 +45,11 @@ One line each, dated. A decision that needs its reasons argued gets a file under
 
 - Music and Contacts are projects of their own from the start, so that a change finds its place (the
   owner, 2026-12-26).
-- Every project of Constellate has a markdown file that describes its role, and its `CLAUDE.md` names
-  this rule (the owner, 2026-12-26). Here it is [`ROLE.md`](ROLE.md): what belongs in Music, what
-  does not, and what is open.
+- Every project of Constellate has a markdown file that describes its role, and its `CLAUDE.md`
+  names this rule (the owner, 2026-12-26). Here it is [`ROLE.md`](ROLE.md): what belongs in Music,
+  what does not, and what is open.
 - The first need is saving bands, so that a concert can point to its band; the first version is to
-  be usable by January 2027 (the owner, 2026-12-26).
+  be usable before a date in January 2027 (the owner, 2026-12-26).
 - The service on the owner's server holds the one true copy. A program on their PC keeps a copy of
   its own up to date over the service's contract, never by reading its database, and can only read
   while offline (the owner, 2026-12-26).
