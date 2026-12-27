@@ -26,4 +26,4 @@ the shared design.
 - before another project points here:
   [the exchange](https://github.com/Atomtomate/constellate/blob/main/docs/design/exchange.md).
 
-**Follows** the shared design up to change 1.
+**Follows** the shared design up to change 2.
