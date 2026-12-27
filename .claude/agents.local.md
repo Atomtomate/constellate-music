@@ -93,9 +93,9 @@ None yet.
 
 ## Toolchain
 
-`python scripts/gates.py` runs what the build runs; the commit hook runs it too. Each script's job is
-in [`scripts/README.md`](../scripts/README.md). `service/` is Kotlin, built with Gradle:
-`./gradlew test` there.
+`python scripts/gates.py` runs the checks of `record.yml`; the commit hook runs it too. Each script's
+job is in [`scripts/README.md`](../scripts/README.md). `service/` is Kotlin, built with Gradle:
+`./gradlew test` there, which `service.yml` runs and the hook does not.
 
 ## The running stack, and walking the product
 
