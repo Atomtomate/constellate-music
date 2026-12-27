@@ -56,6 +56,13 @@ One line each, dated. A decision that needs its reasons argued gets a file under
 - A band's albums, members and links are fetched from the first version on, with the date they were
   last fetched, and the shape stays open to more. The source is MusicBrainz (the owner, 2026-12-27).
 - A band is also the collection's artist: [`ROLE.md`](ROLE.md), "It holds" (the owner, 2026-12-27).
+- All releases of an artist are kept, every album points to its songs, and every song is an entry of
+  its own that may later carry a file on a device, its quality and lyrics (the owner, 2026-12-27).
+- Importers bring this in, built on a class of the
+  [framework](https://github.com/Atomtomate/constellate-framework). The order: that class, then the
+  importers of an artist, an album and a song, then the format for storing them, each reviewed by
+  the owner; then one import of each, worked through with them; then a review of the whole, two or
+  three artists to measure, and only then the full list (the owner, 2026-12-27).
 - What binds every project of Constellate binds this one: the
   [shared design](https://github.com/Atomtomate/constellate/blob/main/docs/design/README.md)
   (2026-12-27). `ROLE.md` says which of its pages to read and up to which change this project
