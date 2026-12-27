@@ -26,7 +26,10 @@ import kotlinx.coroutines.test.runTest
 private val HERONS = listOf(
     member(ANA, "Ana Reed", "lead vocals", "original", begin = "1991"),
     member(ANA, "Ana Reed", "guitar", "original", begin = "1991"),
-    member(BEN, "Ben Hale", "drums", begin = "2001-05-20"),
+    member(
+        BEN, "Ben Hale", "drums", "task",
+        begin = "2001-05-20", values = mapOf("task" to "leader"),
+    ),
     member(BEN, "Ben Hale", "drums", begin = "1991", end = "1994"),
     member(OTHER, "The Tin Choir", direction = "forward"),
     member(OTHER, "The Tin Choir", type = "tribute"),
@@ -57,7 +60,7 @@ class ArtistImporterTest {
                     "1991", null, false,
                 ),
                 Member(address(BEN), "Ben Hale", listOf("drums"), "1991", "1994", true),
-                Member(address(BEN), "Ben Hale", listOf("drums"), "2001-05-20", null, false),
+                Member(address(BEN), "Ben Hale", listOf("drums", "leader"), "2001-05-20", null, false),
             ),
             links = listOf(
                 Link("official homepage", "https://herons.example"),
@@ -173,14 +176,15 @@ class ArtistImporterTest {
     }
 
     @Test
-    fun `after six busy tries with longer and longer pauses the import fails`() = runTest {
+    fun `after ten busy tries with pauses of up to half a minute the import fails`() = runTest {
         val musicBrainz = FakeMusicBrainz(this) { busy() }
 
         assertFailsWith<IllegalStateException> { musicBrainz.import() }
 
-        assertEquals(6, musicBrainz.requests.size)
+        assertEquals(10, musicBrainz.requests.size)
         // The first is the pace, the others are between the tries.
-        assertEquals(listOf(1, 1, 2, 4, 8, 16).map { it.seconds }, musicBrainz.pauses)
+        val seconds = listOf(1, 1, 2, 4, 8, 16, 30, 30, 30, 30)
+        assertEquals(seconds.map { it.seconds }, musicBrainz.pauses)
     }
 
     @Test
@@ -195,7 +199,7 @@ class ArtistImporterTest {
 
             assertFailsWith<IOException> { musicBrainz.import() }
 
-            assertEquals(6, tries)
+            assertEquals(10, tries)
         }
 
     @OptIn(ExperimentalCoroutinesApi::class) // the test's clock

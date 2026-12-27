@@ -82,7 +82,11 @@ private fun ArtistAnswer.members(): List<Member> = relations
         )
     }
     .map { (period, same) ->
-        period.copy(roles = same.flatMap { it.attributes }.distinct().sorted())
+        // An attribute such as "task" says nothing without its value.
+        val roles = same.flatMap { relation ->
+            relation.attributes.map { relation.attributeValues[it] ?: it }
+        }
+        period.copy(roles = roles.distinct().sorted())
     }
     .sortedWith(
         compareBy(Member::name, Member::uri, Member::from, Member::until, Member::ended),

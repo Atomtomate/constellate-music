@@ -72,9 +72,12 @@ private fun relation(
     end: String? = null,
     ended: Boolean = end != null,
     roles: List<String> = emptyList(),
+    values: Map<String, String> = emptyMap(),
 ) = """{
     "type": "$type", "direction": "$direction", "begin": ${quoted(begin)}, "end": ${quoted(end)},
-    "ended": $ended, "attributes": ${roles.map(::quoted)}, $target
+    "ended": $ended, "attributes": ${roles.map(::quoted)},
+    "attribute-values": {${values.entries.joinToString { """"${it.key}": "${it.value}"""" }}},
+    $target
 }"""
 
 fun member(
@@ -85,6 +88,7 @@ fun member(
     end: String? = null,
     direction: String = "backward",
     type: String = "member of band",
+    values: Map<String, String> = emptyMap(),
 ) = relation(
     type,
     """"target-type": "artist", "artist": {"id": "$id", "name": "$name"}""",
@@ -92,6 +96,7 @@ fun member(
     begin,
     end,
     roles = roles.toList(),
+    values = values,
 )
 
 fun page(type: String, url: String, ended: Boolean = false) =

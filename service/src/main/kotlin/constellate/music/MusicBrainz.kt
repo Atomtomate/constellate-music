@@ -36,10 +36,14 @@ class MusicBrainz(
         followRedirects = false
         install(UserAgent) { agent = AGENT }
         install(HttpRequestRetry) {
-            retryOnServerErrors(maxRetries = 5)
+            retryOnServerErrors(maxRetries = 9)
             retryOnException(retryOnTimeout = true)
-            // MusicBrainz's Retry-After always says 1, however long it stays busy.
-            exponentialDelay(randomizationMs = 0, respectRetryAfterHeader = false)
+            // MusicBrainz's Retry-After says only a second or two, however long it stays busy.
+            exponentialDelay(
+                maxDelayMs = 30.seconds.inWholeMilliseconds,
+                randomizationMs = 0,
+                respectRetryAfterHeader = false,
+            )
             delay { pause(it.milliseconds) }
         }
         // Installed after the retries, so that a try that runs out of time is tried again.
@@ -110,6 +114,7 @@ data class Relation(
     val end: String?,
     val ended: Boolean,
     val attributes: List<String>,
+    @SerialName("attribute-values") val attributeValues: Map<String, String>,
     val artist: RelatedArtist? = null,
     val url: Page? = null,
 )
