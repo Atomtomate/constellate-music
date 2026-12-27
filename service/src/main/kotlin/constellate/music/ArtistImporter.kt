@@ -12,7 +12,7 @@ private val ON_SPOTIFY = Regex(
         """([0-9A-Za-z]{22})/?(?:\?.*)?""",
 )
 
-/** Brings an artist and their albums from MusicBrainz, by the address there or on Spotify. */
+/** Brings an artist and every album with a release of theirs, by MusicBrainz or Spotify address. */
 class ArtistImporter(private val musicBrainz: MusicBrainz) : Importer<MusicItem>() {
     override fun accepts(uri: String): Boolean =
         ON_MUSICBRAINZ.matches(uri) || ON_SPOTIFY.matches(uri)
@@ -27,7 +27,7 @@ class ArtistImporter(private val musicBrainz: MusicBrainz) : Importer<MusicItem>
         emit(answer.toArtist())
         val releases = musicBrainz.releasesOfArtist(answer.id)
             ?: error("${address("artist", answer.id)} is there, but its releases are not")
-        releases.toAlbums().forEach { emit(it) }
+        completed(releases).toAlbums().forEach { emit(it) }
     }
 
     private suspend fun bySpotify(uri: String): ArtistAnswer {
@@ -42,6 +42,21 @@ class ArtistImporter(private val musicBrainz: MusicBrainz) : Importer<MusicItem>
         val id = ids.single()
         return musicBrainz.artist(id)
             ?: error("${address("artist", id)} has $uri, but is not there")
+    }
+
+    /** These releases, and the others of their albums. */
+    private suspend fun completed(releases: List<ReleaseAnswer>): List<ReleaseAnswer> {
+        val albums = releases.groupBy { it.releaseGroup.id }
+        val counts = musicBrainz.editionCounts(albums.keys.toList())
+        return albums.flatMap { (id, came) -> if (counts[id] == came.size) came else allOf(id) }
+    }
+
+    private suspend fun allOf(album: Uuid): List<ReleaseAnswer> {
+        val releases = musicBrainz.releasesOfAlbum(album).orEmpty()
+        check(releases.isNotEmpty()) {
+            "MusicBrainz has no release of ${address("release-group", album)}"
+        }
+        return releases
     }
 }
 

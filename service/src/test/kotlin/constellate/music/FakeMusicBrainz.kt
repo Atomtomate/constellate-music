@@ -117,6 +117,11 @@ fun linked(vararg ids: String) = """{"resource": "$SPOTIFY", "relations": ${
 fun releases(vararg releases: String, count: Int = releases.size) =
     """{"release-count": $count, "release-offset": 0, "releases": ${releases.toList()}}"""
 
+/** The search's answer: how many releases each album has. */
+fun counts(albums: Map<String, Int>) = """{"release-groups": ${
+    albums.map { """{"id": "${it.key}", "count": ${it.value}}""" }
+}}"""
+
 fun release(
     id: String = PRESSING,
     title: String = "Low Water",

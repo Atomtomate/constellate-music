@@ -17,6 +17,25 @@ private fun page(kind: String, id: String) = "https://musicbrainz.org/$kind/$id"
 class AlbumImporterTest {
     private fun TestScope.answering(answer: String) = FakeMusicBrainz(this) { respond(answer) }
 
+    /** An artist with the releases [theirs]; [whole] holds albums asked for by themselves. */
+    private fun TestScope.holding(
+        theirs: String,
+        counts: Map<String, Int>,
+        whole: Map<String, String> = emptyMap(),
+    ) = FakeMusicBrainz(this) {
+        val asked = it.url.parameters
+        val answer = when {
+            "query" in asked.names() -> counts(counts)
+            "artist" in asked.names() -> theirs
+            "release-group" in asked.names() -> whole.getValue(asked["release-group"]!!)
+            else -> artist()
+        }
+        respond(answer)
+    }
+
+    private suspend fun FakeMusicBrainz.albumsOfArtist() =
+        importer.import(address(BAND)).toList().filterIsInstance<Album>()
+
     private suspend fun FakeMusicBrainz.album() =
         albums.import(page("release-group", ALBUM)).single()
 
@@ -224,7 +243,13 @@ class AlbumImporterTest {
                     release(PRESSING),
                     release(REISSUE, album = single),
                 )
-                respond(if (it.url.parameters["offset"] == null) artist() else found)
+                val asked = it.url.parameters
+                val answer = when {
+                    "query" in asked.names() -> counts(mapOf(ALBUM to 1, OTHER to 1, SONG to 1))
+                    "artist" in asked.names() -> found
+                    else -> artist()
+                }
+                respond(answer)
             }
 
             val came = musicBrainz.importer.import(address(OTHER)).toList()
@@ -237,8 +262,79 @@ class AlbumImporterTest {
                 came.map { it.uri },
             )
             // The artist's current id, not the old one that was asked.
-            assertEquals(BAND, musicBrainz.requests.last().url.parameters["artist"])
+            assertEquals(BAND, musicBrainz.requests[1].url.parameters["artist"])
         }
+
+    @Test
+    fun `an album of another artist comes complete, a complete one is not asked again`() = runTest {
+        val theirs = group(OTHER, "Choirs", credit = listOf(credited(ANA, "The Tin Choir")))
+        val here = release(TAPE, album = theirs)
+        val musicBrainz = holding(
+            releases(release(), here),
+            mapOf(ALBUM to 1, OTHER to 2),
+            mapOf(OTHER to releases(here, release(REISSUE, album = theirs))),
+        )
+
+        val editions = musicBrainz.albumsOfArtist().map { it.editions.size }
+
+        assertEquals(listOf(2, 1), editions)
+        val alone = musicBrainz.requests.mapNotNull { it.url.parameters["release-group"] }
+        assertEquals(listOf(OTHER), alone)
+    }
+
+    @Test
+    fun `an album the search does not know is asked for by itself`() = runTest {
+        val whole = mapOf(ALBUM to releases(release(), release(TAPE)))
+        val musicBrainz = holding(releases(release()), emptyMap(), whole)
+
+        assertEquals(2, musicBrainz.albumsOfArtist().single().editions.size)
+    }
+
+    @Test
+    fun `an album without any release by itself is a failure of the artist's import`() = runTest {
+        val whole = mapOf(ALBUM to releases())
+        val musicBrainz = holding(releases(release()), emptyMap(), whole)
+
+        val failure = assertFailsWith<IllegalStateException> { musicBrainz.albumsOfArtist() }
+
+        val missing = "MusicBrainz has no release of ${page("release-group", ALBUM)}"
+        assertEquals(missing, failure.message)
+    }
+
+    @Test
+    fun `more than 100 albums are searched for in two requests`() = runTest {
+        val ids = (100..200).map { "00000000-0000-4000-8000-000000000$it" }
+        val theirs = ids.map { release(it, album = group(it)) }.toTypedArray()
+        val searched = mutableListOf<List<String>>()
+        val musicBrainz = FakeMusicBrainz(this) {
+            val query = it.url.parameters["query"]
+            if (query != null) {
+                searched += query.removeSurrounding("rgid:(", ")").split(" OR ")
+                respond(counts(searched.last().associateWith { 1 }))
+            } else {
+                val first = it.url.parameters["artist"] == null
+                respond(if (first) artist() else releases(*theirs))
+            }
+        }
+
+        assertEquals(101, musicBrainz.albumsOfArtist().size)
+
+        assertEquals(listOf(ids.take(100), ids.drop(100)), searched)
+    }
+
+    @Test
+    fun `a count that changes between pages is a failure`() = runTest {
+        val musicBrainz = FakeMusicBrainz(this) {
+            val first = it.url.parameters["offset"] == "0"
+            val count = if (first) 3 else 2
+            respond(releases(release(if (first) PRESSING else TAPE), count = count))
+        }
+
+        val failure = assertFailsWith<IllegalStateException> { musicBrainz.album() }
+
+        val changed = "MusicBrainz counted 3 releases of release-group $ALBUM, then 2"
+        assertEquals(changed, failure.message)
+    }
 
     @Test
     fun `it accepts an album's address at MusicBrainz, and no other`() = runTest {

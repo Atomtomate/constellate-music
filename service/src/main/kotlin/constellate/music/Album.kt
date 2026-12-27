@@ -1,6 +1,6 @@
 package constellate.music
 
-/** An album, single or EP; one that came with an artist has only the editions crediting them. */
+/** An album, single or EP, with all its editions, whoever they credit. */
 data class Album(
     override val uri: String,
     val title: String,

@@ -81,10 +81,22 @@ class MusicBrainz(
     /** Every release of an album, or null when there is no such album. */
     suspend fun releasesOfAlbum(id: Uuid): List<ReleaseAnswer>? = releases("release-group", id)
 
-    /** All pages of them. Fails unless as many releases came as MusicBrainz counts. */
+    /** How many releases each of these albums has, by the search, whose index may lag. */
+    suspend fun editionCounts(albums: List<Uuid>): Map<Uuid, Int> = albums
+        .chunked(100)
+        .flatMap { some ->
+            val found = ask<SearchAnswer>("release-group") {
+                parameter("query", some.joinToString(" OR ", "rgid:(", ")"))
+                parameter("limit", 100)
+            } ?: error("MusicBrainz has no search for albums")
+            found.albums
+        }
+        .associate { it.id to it.count }
+
+    /** All pages of them. Fails unless they keep one count, and as many releases came. */
     private suspend fun releases(of: String, id: Uuid): List<ReleaseAnswer>? {
         val releases = mutableListOf<ReleaseAnswer>()
-        var counted: Int
+        var counted: Int? = null
         do {
             val page = ask<ReleasesAnswer>("release") {
                 parameter(of, id)
@@ -93,7 +105,10 @@ class MusicBrainz(
                 parameter("offset", releases.size)
             } ?: if (releases.isEmpty()) return null else error("A later page of $of $id is gone")
             releases += page.releases
-            counted = page.count
+            counted = counted ?: page.count
+            check(page.count == counted) {
+                "MusicBrainz counted $counted releases of $of $id, then ${page.count}"
+            }
         } while (page.releases.isNotEmpty() && releases.size < counted)
         // One that came twice means the list shifted between pages, and another was passed over.
         val came = releases.distinctBy { it.id }.size
@@ -173,6 +188,13 @@ data class ReleasesAnswer(
     @SerialName("release-count") val count: Int,
     val releases: List<ReleaseAnswer>,
 )
+
+@Serializable
+data class SearchAnswer(@SerialName("release-groups") val albums: List<FoundAlbum>)
+
+/** An album as the search names it; [count] is of its releases. */
+@Serializable
+data class FoundAlbum(val id: Uuid, val count: Int)
 
 @Serializable
 data class ReleaseAnswer(
