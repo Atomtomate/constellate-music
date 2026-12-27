@@ -91,7 +91,7 @@ class MusicBrainz(
                 parameter("inc", "recordings release-groups artist-credits media")
                 parameter("limit", 100)
                 parameter("offset", releases.size)
-            } ?: return null
+            } ?: if (releases.isEmpty()) return null else error("A later page of $of $id is gone")
             releases += page.releases
             counted = page.count
         } while (page.releases.isNotEmpty() && releases.size < counted)

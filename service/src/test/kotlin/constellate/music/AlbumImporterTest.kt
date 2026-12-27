@@ -191,6 +191,16 @@ class AlbumImporterTest {
     }
 
     @Test
+    fun `a 404 on a later page is a failure, not an album that is not there`() = runTest {
+        val musicBrainz = FakeMusicBrainz(this) {
+            val first = it.url.parameters["offset"] == "0"
+            if (first) respond(releases(release(), count = 2)) else unknown()
+        }
+
+        assertFailsWith<IllegalStateException> { musicBrainz.album() }
+    }
+
+    @Test
     fun `several artists come with the name as printed`() = runTest {
         val credit = listOf(
             credited(BAND, "Paper Herons", " feat. "),
