@@ -20,7 +20,7 @@ data class Artist(
     val links: List<Link>,
 ) : MusicItem
 
-/** One period of one person in a band. */
+/** One period of one person in a band. [roles] are the source's words, "original" among them. */
 data class Member(
     val uri: String,
     val name: String,

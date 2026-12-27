@@ -4,7 +4,6 @@
 # checkout; when the agents cannot be fetched it says so.
 cd "$(git rev-parse --show-toplevel)" 2>/dev/null || exit 0
 [ -f .gitmodules ] && grep -q '\.claude/agents' .gitmodules || exit 0
-# Not recursive: the agents inside the framework are not needed here.
 git submodule update --init framework
 # A branch checked out inside the submodule is somebody's work, so it is left alone. The subshell
 # forgets GIT_DIR, which git sets for a hook and which would answer for this repository instead;

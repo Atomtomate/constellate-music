@@ -30,7 +30,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Not recursive: the agents inside the framework are private.
       - run: git submodule update --init framework
 
       - uses: actions/setup-java@v4

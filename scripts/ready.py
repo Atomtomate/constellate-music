@@ -41,7 +41,6 @@ def fleet(root: Path) -> str | None:
 if __name__ == "__main__":
     os.environ["GIT_TERMINAL_PROMPT"] = "0"  # nobody is there to type a password
     hooks(ROOT)
-    # Not recursive: the agents inside the framework are not needed here.
     taken = git_cmd.run("submodule", "update", "--init", "framework", cwd=ROOT)
     why = fleet(ROOT)
     print(f"hooks: on\nfleet: {f'FAILED: {why}' if why else 'ready'}")
