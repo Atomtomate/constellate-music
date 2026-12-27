@@ -18,7 +18,9 @@ band and an artist are the same thing here. Music collects all of this on its ow
 **It offers** a band that another project can point to. What such an address looks like is open in
 the shared design.
 
-**It uses** nothing of another project yet. What it knows about a band comes from
+**It uses** the importers' contract of the
+[app framework](https://github.com/Atomtomate/constellate-framework/blob/main/ROLE.md#offers), taken
+in as a submodule pinned to a commit once the first importer is built. What it knows about a band comes from
 [MusicBrainz](https://musicbrainz.org), a public music database.
 
 **Must read**, of Constellate's
@@ -30,5 +32,5 @@ the shared design.
 - before another project points here:
   [the exchange](https://github.com/Atomtomate/constellate/blob/main/docs/design/exchange.md).
 
-**Follows** the shared design up to change 3. It stores nothing yet; if it comes to use
+**Follows** the shared design up to change 4. It stores nothing yet; if it comes to use
 Postgres, it runs one of its own (change 2).
