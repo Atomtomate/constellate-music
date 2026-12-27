@@ -53,13 +53,18 @@ One line each, dated. A decision that needs its reasons argued gets a file under
 - The service on the owner's server holds the one true copy. A program on their PC keeps a copy of
   its own up to date over the service's contract, never by reading its database, and can only read
   while offline (the owner, 2026-12-26).
-- What binds every service of Constellate binds this one:
-  [ADR-0006](https://github.com/Atomtomate/constellate/blob/main/docs/adr/0006-a-core-with-topic-services.md)
-  (HTTP with JSON against a committed OpenAPI file that the build checks; its own data, which no
-  other part reads; one language per deployable)
-  and the
+- What binds every project of Constellate binds this one: the
+  [shared design](https://github.com/Atomtomate/constellate/blob/main/docs/design/README.md)
+  (2026-12-27). `ROLE.md` says which of its pages to read and up to which change this project
+  follows it.
+- What
+  [ADR-0007's table](https://github.com/Atomtomate/constellate/blob/main/docs/adr/0007-separate-apps-over-a-broker.md#decision)
+  keeps of ADR-0006 binds too (2026-12-27). Above all: no other part reads Music's database, and it
+  reads no other part's; and one language per deployable.
+- Whether Music answers over HTTP is its own choice. Where it does, it keeps to what bound it before
+  the shared design: a committed OpenAPI file that the build checks, and Constellate's
   [conventions](https://github.com/Atomtomate/constellate/blob/main/docs/03-architecture.md#conventions)
-  for errors, request ids, paging and times.
+  for errors, request ids, paging and times (the session, 2026-12-27).
 
 ## Where things are
 
