@@ -3,8 +3,8 @@
 Music keeps the bands of [Constellate](https://github.com/Atomtomate/constellate), so that a concert
 can point to one.
 
-**It holds** bands, each with its members and links, their albums, and every song on those. A band here is also the artist of
-Constellate's collection: there is one record of it, and it is here.
+**It holds** bands, each with its members and links, their albums, and every song on those. A band
+here is also the artist of Constellate's collection: there is one record of it, and it is here.
 
 **It leaves to others**
 
