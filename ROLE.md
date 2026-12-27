@@ -10,7 +10,21 @@ can point to one.
 - Concerts: they have a date, so they are events, and an event points to its band.
 - People and how to reach them: Contacts.
 
-Another project points to a band by its address and copies nothing else from it.
+**It offers** a band that another project can point to. What such an address looks like is open in
+the shared design.
+
+**It uses** nothing of another project yet.
+
+**Must read**, of Constellate's
+[shared design](https://github.com/Atomtomate/constellate/blob/main/docs/design/README.md):
+
+- always: [the general design](https://github.com/Atomtomate/constellate/blob/main/docs/design/general.md)
+  and [how it changes](https://github.com/Atomtomate/constellate/blob/main/docs/design/changes.md);
+- before the first code: [the app framework](https://github.com/Atomtomate/constellate/blob/main/docs/design/app-framework.md);
+- before another project points here:
+  [the exchange](https://github.com/Atomtomate/constellate/blob/main/docs/design/exchange.md).
+
+**Follows** the shared design up to change 1.
 
 **Open**
 
