@@ -56,13 +56,15 @@ One line each, dated. A decision that needs its reasons argued gets a file under
 - What binds every project of Constellate binds this one: the
   [shared design](https://github.com/Atomtomate/constellate/blob/main/docs/design/README.md)
   (2026-12-27). `ROLE.md` says which of its pages to read and up to which change this project
-  follows it; a session compares that with the
-  [list of changes](https://github.com/Atomtomate/constellate/blob/main/docs/design/changes.md#the-changes)
-  when it starts.
-- Whether Music answers over HTTP is its own choice. Where it does, it answers against a committed
-  OpenAPI file that the build checks, by Constellate's
+  follows it.
+- Music's data is its own: no other part reads its database, and it reads no other part's. One
+  language per deployable. Both stay from ADR-0006, by
+  [ADR-0007](https://github.com/Atomtomate/constellate/blob/main/docs/adr/0007-separate-apps-over-a-broker.md#decision)
+  (2026-12-27).
+- Whether Music answers over HTTP is its own choice. Where it does, it keeps to what bound it before
+  the shared design: a committed OpenAPI file that the build checks, and Constellate's
   [conventions](https://github.com/Atomtomate/constellate/blob/main/docs/03-architecture.md#conventions)
-  for errors, request ids, paging and times.
+  for errors, request ids, paging and times (the session, 2026-12-27).
 
 ## Where things are
 

@@ -11,8 +11,8 @@ Not yet: there is no code, and the first piece's plan draws the map. `scripts/`,
 
 ## The contract, and the order
 
-Not yet. It will be one OpenAPI file, committed and checked by the build (root
-[`CLAUDE.md`](../CLAUDE.md#decisions)).
+Not yet. The first piece's plan says how Music is reached; what holds if that is HTTP is in the root
+[`CLAUDE.md`](../CLAUDE.md#decisions).
 
 ## The architecture standard
 
