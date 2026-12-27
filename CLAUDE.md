@@ -55,9 +55,8 @@ One line each, dated. A decision that needs its reasons argued gets a file under
   while offline (the owner, 2026-12-26).
 - A band's albums, members and links are fetched from the first version on, with the date they were
   last fetched, and the shape stays open to more. The source is MusicBrainz (the owner, 2026-12-27).
-- A band and an artist are the same thing, and Music collects artists, albums and songs on its own.
-  The owner's rating, note and themes are the knowledge base's, as is the permanent id kept beside
-  Music's own: [`ROLE.md`](ROLE.md) (the owner, 2026-12-27).
+- A band and an artist are the same thing, Music collects its data on its own, and what the owner
+  says about it is kept elsewhere: [`ROLE.md`](ROLE.md) (the owner, 2026-12-27).
 - All releases of an artist are kept, every album points to its songs, and every song is an entry of
   its own that may later carry a file on a device, its quality and lyrics (the owner, 2026-12-27).
 - Importers bring this in, built on a class of the

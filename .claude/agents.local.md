@@ -8,28 +8,25 @@ plan fills it; an agent that needs it reports that instead of inventing an answe
 
 | Agent | Owns | Never touches |
 |-------|------|---------------|
-| `impl-backend` | `service/`, its migrations, SQL and contract included | everything else |
-| `impl-database`, `impl-frontend` | not used: the service is one small program, and has no client here | |
+| `impl-backend` | `service/` | everything else |
+| `impl-database`, `impl-frontend` | not used: `service/` is small, and has no database and no client yet | |
 
 `scripts/`, `.githooks/`, `.github/`, the documents and this file belong to the session.
 
 ## The contract, and the order
 
-`service/openapi.yaml`, written by hand before the code, and checked against the service's answers by
-its tests. A change to what the service answers changes it in the same commit. Removing or renaming
-anything in it breaks the program on the owner's PC.
+None yet: nothing here answers over HTTP. What `service/` keeps to is the framework's `Importer`,
+whose text is the framework's.
 
 ## The architecture standard
 
 For `service/`, by file:
 
-- `Band.kt` holds the rules of a band, `Bands.kt` what takes more than one call to the store. Neither
-  knows HTTP or SQL.
-- `BandStore.kt` holds the only SQL, and knows no HTTP.
-- `MusicBrainz.kt` is the only place that knows MusicBrainz's answers and its pace.
-- The routes read the request, call those, and write the answer. They hold no rule.
-- `Application.music` holds what is the service's own, and `Main.kt` puts around it what belongs to a
-  whole application (JSON, errors, request ids, the log).
+- `Artist.kt` holds what an importer brings. It knows nothing of MusicBrainz's answers.
+- `MusicBrainz.kt` is the only place that sends requests, and knows the pace, the tries and the shape
+  of the answers.
+- `ArtistImporter.kt` turns an address into items. It stores nothing.
+- The client is handed to an importer by its constructor; there is no global one.
 
 ## Where direction and the record live
 
@@ -97,8 +94,8 @@ None yet.
 ## Toolchain
 
 `python scripts/gates.py` runs what the build runs; the commit hook runs it too. Each script's job is
-in [`scripts/README.md`](../scripts/README.md). The service is
-Kotlin on Ktor and Postgres: `./gradlew test` in `service/`, which needs Docker.
+in [`scripts/README.md`](../scripts/README.md). `service/` is Kotlin, built with Gradle:
+`./gradlew test` there.
 
 ## The running stack, and walking the product
 

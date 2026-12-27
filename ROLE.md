@@ -12,8 +12,8 @@ band and an artist are the same thing here. Music collects all of this on its ow
 - People and how to reach them: Contacts.
 - What the owner says about an artist, an album or a song, such as a rating, a note or themes: their
   collection, which is part of the knowledge base.
-- The permanent id of a thing: the knowledge base. Music's own id for a thing never changes; the
-  permanent one is kept beside it, and is empty until the knowledge base exists and gives one.
+- The permanent id of a thing: the knowledge base, by decision 16 of
+  [the general design](https://github.com/Atomtomate/constellate/blob/main/docs/design/general.md).
 
 **It offers** a band that another project can point to. What such an address looks like is open in
 the shared design.
@@ -30,4 +30,5 @@ the shared design.
 - before another project points here:
   [the exchange](https://github.com/Atomtomate/constellate/blob/main/docs/design/exchange.md).
 
-**Follows** the shared design up to change 3.
+**Follows** the shared design up to change 3. It stores nothing yet; if it comes to use
+Postgres, it runs one of its own (change 2).
