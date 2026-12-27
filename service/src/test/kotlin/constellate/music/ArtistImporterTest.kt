@@ -1,6 +1,7 @@
 package constellate.music
 
 import constellate.framework.NotFound
+import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -38,9 +39,14 @@ private val HERONS = listOf(
     page("social network", "https://old.herons.example", ended = true),
 )
 
+/** MusicBrainz where no artist has a release; [answer] replies to every other request. */
+private fun TestScope.withoutReleases(answer: MockRequestHandler) = FakeMusicBrainz(this) {
+    if (it.url.encodedPath == "/ws/2/release") respond(releases()) else answer(it)
+}
+
 class ArtistImporterTest {
     private suspend fun TestScope.importing(answer: String) =
-        FakeMusicBrainz(this) { respond(answer) }.import()
+        withoutReleases { respond(answer) }.import()
 
     @Test
     fun `a band comes with its members, one entry a period, and its pages in use`() = runTest {
@@ -98,15 +104,15 @@ class ArtistImporterTest {
         }
 
     @Test
-    fun `an old id leads to the current address, with one request that says who asks`() = runTest {
-        val musicBrainz = FakeMusicBrainz(this) {
+    fun `an old id leads to the current address, with a request that says who asks`() = runTest {
+        val musicBrainz = withoutReleases {
             val moved = headersOf(HttpHeaders.Location, "https://musicbrainz.org/ws/2/artist/$BAND")
             respond(artist(), HttpStatusCode.MovedPermanently, moved)
         }
 
         assertEquals(address(BAND), musicBrainz.import(address(OTHER)).uri)
 
-        val request = musicBrainz.requests.single()
+        val request = musicBrainz.requests.first()
         assertEquals(
             "https://musicbrainz.org/ws/2/artist/$OTHER?inc=url-rels+artist-rels&fmt=json",
             request.url.toString(),
@@ -119,7 +125,7 @@ class ArtistImporterTest {
 
     @Test
     fun `a Spotify link leads to its artist, asked for in its plain form`() = runTest {
-        val musicBrainz = FakeMusicBrainz(this) {
+        val musicBrainz = withoutReleases {
             respond(if (it.url.encodedPath == "/ws/2/url") linked(BAND, BAND) else artist())
         }
         val asked = "https://open.spotify.com/intl-de/artist/InventedArtist00000001?si=x"
@@ -127,7 +133,7 @@ class ArtistImporterTest {
         assertEquals(address(BAND), musicBrainz.import(asked).uri)
 
         assertEquals(SPOTIFY, musicBrainz.requests.first().url.parameters["resource"])
-        assertEquals(listOf(1.seconds, 1.seconds), musicBrainz.pauses)
+        assertEquals(listOf(1.seconds, 1.seconds, 1.seconds), musicBrainz.pauses)
     }
 
     @Test
@@ -172,7 +178,7 @@ class ArtistImporterTest {
             if (++tries < 3) busy() else respond(artist())
         }
 
-        assertEquals(address(BAND), musicBrainz.import().uri)
+        assertEquals(Uuid.parse(BAND), musicBrainz.client.artist(Uuid.parse(BAND))?.id)
     }
 
     @Test
