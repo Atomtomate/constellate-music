@@ -1,9 +1,10 @@
 #!/bin/sh
-# Fills the agents' submodule in a new worktree, which `git worktree add` leaves empty, and moves
-# it after its pointer changed. `python scripts/ready.py` switches the hooks on. It never fails a
+# Fills the submodules in a new worktree, which `git worktree add` leaves empty, and moves them
+# after their pointer changed. `python scripts/ready.py` switches the hooks on. It never fails a
 # checkout; when the agents cannot be fetched it says so.
 cd "$(git rev-parse --show-toplevel)" 2>/dev/null || exit 0
 [ -f .gitmodules ] && grep -q '\.claude/agents' .gitmodules || exit 0
+git submodule update --init framework
 # A branch checked out inside the submodule is somebody's work, so it is left alone. The subshell
 # forgets GIT_DIR, which git sets for a hook and which would answer for this repository instead;
 # an empty submodule has no `.git` and would do the same.

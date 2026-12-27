@@ -6,17 +6,27 @@ plan fills it; an agent that needs it reports that instead of inventing an answe
 
 ## File ownership
 
-Not yet: there is no code, and the first piece's plan draws the map. `scripts/`, `.githooks/`,
-`.github/`, the documents and this file belong to the session, never to a specialist.
+| Agent | Owns | Never touches |
+|-------|------|---------------|
+| `impl-backend` | `service/` | everything else |
+| `impl-database`, `impl-frontend` | not used: `service/` is small, and has no database and no client yet | |
+
+`scripts/`, `.githooks/`, `.github/`, the documents and this file belong to the session.
 
 ## The contract, and the order
 
-Not yet. The first piece's plan says how Music is reached; what holds if that is HTTP is in the root
-[`CLAUDE.md`](../CLAUDE.md#decisions).
+None yet: nothing here answers over HTTP. What `service/` keeps to is the framework's `Importer`,
+whose text is the framework's.
 
 ## The architecture standard
 
-Not yet. Until the first piece writes one, read the imports.
+For `service/`, by file:
+
+- `Artist.kt` holds what an importer brings. It knows nothing of MusicBrainz's answers.
+- `MusicBrainz.kt` is the only place that sends requests, and knows the pace, the tries and the shape
+  of the answers.
+- `ArtistImporter.kt` turns an address into items. It stores nothing.
+- The client is handed to an importer by its constructor; there is no global one.
 
 ## Where direction and the record live
 
@@ -43,7 +53,8 @@ Constellate's coordinator. A change to the agents goes to the agents' coordinato
 Names only: ids, links and anything private stay out of this public repository.
 
 - Coordinator: "Constellate music: setup and first piece", a cloud session. The events project's:
-  "Constellate events: setup and first piece". Constellate's: "Constellate coordinator".
+  "Constellate events: setup and first piece". Constellate's: "Constellate: coordinator". For the
+  server and the owner's PC: "Operations: server and PC" (2026-12-27).
   The agents', for changes to the agents: "Coordinator Agents" (2026-12-26)
 - Desk: none yet; the coordinator asks the owner in its own chat until they choose (2026-12-26)
 - Documentation session: none (2026-12-26)
@@ -72,6 +83,7 @@ Session size: one session per pull request, the coordinator aside; `autoCompactW
 ## Invariants the reviewer enforces
 
 - Nothing private in the repository (root [`CLAUDE.md`](../CLAUDE.md#nothing-private-in-here)).
+- No test goes to the network, and none waits in real time for a pause.
 - No other part reads this service's database, and it reads no other part's
   ([decisions](../CLAUDE.md#decisions)).
 
@@ -81,8 +93,9 @@ None yet.
 
 ## Toolchain
 
-`python scripts/gates.py` runs what the build runs; the commit hook runs it too. Each script's job is
-in [`scripts/README.md`](../scripts/README.md). The language of the service: not yet.
+`python scripts/gates.py` runs the checks of `record.yml`; the commit hook runs it too. Each script's
+job is in [`scripts/README.md`](../scripts/README.md). `service/` is Kotlin, built with Gradle:
+`./gradlew test` there, which `service.yml` runs and the hook does not.
 
 ## The running stack, and walking the product
 

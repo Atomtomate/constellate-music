@@ -5,7 +5,7 @@ They run on a bare Python 3.11 or newer, with nothing to install, and start git 
 
 | Script | What it does | Who runs it |
 |---|---|---|
-| `ready.py` | Switches the git hooks on and fetches the agents. | You, in a new clone or worktree |
+| `ready.py` | Switches the git hooks on and fetches the agents and the framework. | You, in a new clone or worktree |
 | `cloud_start.py` | On a cloud machine: says what differs there, then runs `ready.py`. | The start of a session |
 | `gates.py` | Runs the build's checks. | The commit hook |
 | `check_docs.py` | Does every relative link lead to a file and a heading that exist? | Commit hook and build |

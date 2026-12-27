@@ -1,6 +1,7 @@
-"""Make this checkout ready to work in: the git hooks on, the agents at the commit it records.
+"""Make this checkout ready to work in: the git hooks on, the agents and the framework at the
+commits it records.
 
-Run it in a new clone or worktree, and after a pull that moved the agents. It changes nothing
+Run it in a new clone or worktree, and after a pull that moved one of them. It changes nothing
 outside this repository.
 """
 
@@ -40,6 +41,9 @@ def fleet(root: Path) -> str | None:
 if __name__ == "__main__":
     os.environ["GIT_TERMINAL_PROMPT"] = "0"  # nobody is there to type a password
     hooks(ROOT)
+    taken = git_cmd.run("submodule", "update", "--init", "framework", cwd=ROOT)
     why = fleet(ROOT)
     print(f"hooks: on\nfleet: {f'FAILED: {why}' if why else 'ready'}")
-    sys.exit(bool(why))
+    if taken.returncode:
+        print(f"framework: FAILED: {taken.stderr.strip()}")
+    sys.exit(bool(why) or bool(taken.returncode))
