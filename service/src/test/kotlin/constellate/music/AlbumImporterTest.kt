@@ -237,20 +237,12 @@ class AlbumImporterTest {
         runTest {
             val undated = group(SONG, "Sketches", released = "")
             val single = group(OTHER, "Ebb", released = "1992", kind = "Single")
-            val musicBrainz = FakeMusicBrainz(this) {
-                val found = releases(
-                    release(TAPE, album = undated),
-                    release(PRESSING),
-                    release(REISSUE, album = single),
-                )
-                val asked = it.url.parameters
-                val answer = when {
-                    "query" in asked.names() -> counts(mapOf(ALBUM to 1, OTHER to 1, SONG to 1))
-                    "artist" in asked.names() -> found
-                    else -> artist()
-                }
-                respond(answer)
-            }
+            val found = releases(
+                release(TAPE, album = undated),
+                release(PRESSING),
+                release(REISSUE, album = single),
+            )
+            val musicBrainz = holding(found, mapOf(ALBUM to 1, OTHER to 1, SONG to 1))
 
             val came = musicBrainz.importer.import(address(OTHER)).toList()
 
@@ -305,21 +297,13 @@ class AlbumImporterTest {
     fun `more than 100 albums are searched for in two requests`() = runTest {
         val ids = (100..200).map { "00000000-0000-4000-8000-000000000$it" }
         val theirs = ids.map { release(it, album = group(it)) }.toTypedArray()
-        val searched = mutableListOf<List<String>>()
-        val musicBrainz = FakeMusicBrainz(this) {
-            val query = it.url.parameters["query"]
-            if (query != null) {
-                searched += query.removeSurrounding("rgid:(", ")").split(" OR ")
-                respond(counts(searched.last().associateWith { 1 }))
-            } else {
-                val first = it.url.parameters["artist"] == null
-                respond(if (first) artist() else releases(*theirs))
-            }
-        }
+        val musicBrainz = holding(releases(*theirs), ids.associateWith { 1 })
 
         assertEquals(101, musicBrainz.albumsOfArtist().size)
 
-        assertEquals(listOf(ids.take(100), ids.drop(100)), searched)
+        val searched = musicBrainz.requests.mapNotNull { it.url.parameters["query"] }
+        val chunks = searched.map { it.removeSurrounding("rgid:(", ")").split(" OR ") }
+        assertEquals(listOf(ids.take(100), ids.drop(100)), chunks)
     }
 
     @Test
