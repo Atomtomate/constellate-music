@@ -6,17 +6,30 @@ plan fills it; an agent that needs it reports that instead of inventing an answe
 
 ## File ownership
 
-Not yet: there is no code, and the first piece's plan draws the map. `scripts/`, `.githooks/`,
-`.github/`, the documents and this file belong to the session, never to a specialist.
+| Agent | Owns | Never touches |
+|-------|------|---------------|
+| `impl-backend` | `service/`, its migrations, SQL and contract included | everything else |
+| `impl-database`, `impl-frontend` | not used: the service is one small program, and has no client here | |
+
+`scripts/`, `.githooks/`, `.github/`, the documents and this file belong to the session.
 
 ## The contract, and the order
 
-Not yet. The first piece's plan says how Music is reached; what holds if that is HTTP is in the root
-[`CLAUDE.md`](../CLAUDE.md#decisions).
+`service/openapi.yaml`, written by hand before the code, and checked against the service's answers by
+its tests. A change to what the service answers changes it in the same commit. Removing or renaming
+anything in it breaks the program on the owner's PC.
 
 ## The architecture standard
 
-Not yet. Until the first piece writes one, read the imports.
+For `service/`, by file:
+
+- `Band.kt` holds the rules of a band, `Bands.kt` what takes more than one call to the store. Neither
+  knows HTTP or SQL.
+- `BandStore.kt` holds the only SQL, and knows no HTTP.
+- `MusicBrainz.kt` is the only place that knows MusicBrainz's answers and its pace.
+- The routes read the request, call those, and write the answer. They hold no rule.
+- `Application.music` holds what is the service's own, and `Main.kt` puts around it what belongs to a
+  whole application (JSON, errors, request ids, the log).
 
 ## Where direction and the record live
 
@@ -43,7 +56,8 @@ Constellate's coordinator. A change to the agents goes to the agents' coordinato
 Names only: ids, links and anything private stay out of this public repository.
 
 - Coordinator: "Constellate music: setup and first piece", a cloud session. The events project's:
-  "Constellate events: setup and first piece". Constellate's: "Constellate coordinator".
+  "Constellate events: setup and first piece". Constellate's: "Constellate: coordinator". For the
+  server and the owner's PC: "Operations: server and PC" (2026-12-27).
   The agents', for changes to the agents: "Coordinator Agents" (2026-12-26)
 - Desk: none yet; the coordinator asks the owner in its own chat until they choose (2026-12-26)
 - Documentation session: none (2026-12-26)
@@ -72,6 +86,7 @@ Session size: one session per pull request, the coordinator aside; `autoCompactW
 ## Invariants the reviewer enforces
 
 - Nothing private in the repository (root [`CLAUDE.md`](../CLAUDE.md#nothing-private-in-here)).
+- No test goes to the network, and none waits in real time for a pause.
 - No other part reads this service's database, and it reads no other part's
   ([decisions](../CLAUDE.md#decisions)).
 
@@ -82,7 +97,8 @@ None yet.
 ## Toolchain
 
 `python scripts/gates.py` runs what the build runs; the commit hook runs it too. Each script's job is
-in [`scripts/README.md`](../scripts/README.md). The language of the service: not yet.
+in [`scripts/README.md`](../scripts/README.md). The service is
+Kotlin on Ktor and Postgres: `./gradlew test` in `service/`, which needs Docker.
 
 ## The running stack, and walking the product
 

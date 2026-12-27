@@ -55,7 +55,7 @@ One line each, dated. A decision that needs its reasons argued gets a file under
   while offline (the owner, 2026-12-26).
 - A band's albums, members and links are fetched from the first version on, with the date they were
   last fetched, and the shape stays open to more. The source is MusicBrainz (the owner, 2026-12-27).
-- A band here is the same thing as the artist of Constellate's collection (the owner, 2026-12-27).
+- A band is also the collection's artist: [`ROLE.md`](ROLE.md), "It holds" (the owner, 2026-12-27).
 - What binds every project of Constellate binds this one: the
   [shared design](https://github.com/Atomtomate/constellate/blob/main/docs/design/README.md)
   (2026-12-27). `ROLE.md` says which of its pages to read and up to which change this project
