@@ -1,0 +1,43 @@
+name: Service
+
+# The tests of `service/`, built together with the framework at the commit recorded here.
+
+on:
+  pull_request:
+    paths:
+      - "service/**"
+      - "framework"
+      - ".github/workflows/service.yml"
+  push:
+    branches: [main]
+    paths:
+      - "service/**"
+      - "framework"
+      - ".github/workflows/service.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Each merge to main is the only run that will ever vouch for it, so none is cancelled there.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  service:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Not recursive: the agents inside the framework are private.
+      - run: git submodule update --init framework
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - run: ./gradlew test
+        working-directory: service

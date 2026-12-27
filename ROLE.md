@@ -20,7 +20,7 @@ the shared design.
 
 **It uses** the importers' contract of the
 [app framework](https://github.com/Atomtomate/constellate-framework/blob/main/ROLE.md#offers), taken
-in as a submodule pinned to a commit once the first importer is built. What it knows about a band comes from
+in as a submodule at a fixed commit. What it knows about a band comes from
 [MusicBrainz](https://musicbrainz.org), a public music database.
 
 **Must read**, of Constellate's

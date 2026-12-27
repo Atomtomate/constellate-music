@@ -2,7 +2,7 @@
 
 The bands of [Constellate](https://github.com/Atomtomate/constellate), its owner's personal system:
 save a band, so that a concert, which is an event, can point to it. It is one service of that
-system, in a repository of its own. Nothing is built yet; the first piece is being planned.
+system, in a repository of its own. Its importers are being built; nothing runs yet.
 
 ## Nothing private in here
 
@@ -64,6 +64,8 @@ One line each, dated. A decision that needs its reasons argued gets a file under
   importers of an artist, an album and a song, then the format for storing them, each reviewed by
   the owner; then one import of each, worked through with them; then a review of the whole, two or
   three artists to measure, and only then the full list (the owner, 2026-12-27).
+- A request to MusicBrainz names this repository's address as its contact, and nobody's email (the
+  owner, 2026-12-27).
 - What binds every project of Constellate binds this one: the
   [shared design](https://github.com/Atomtomate/constellate/blob/main/docs/design/README.md)
   (2026-12-27). `ROLE.md` says which of its pages to read and up to which change this project
@@ -82,11 +84,13 @@ One line each, dated. A decision that needs its reasons argued gets a file under
 | Path | What |
 |---|---|
 | `ROLE.md` | What this project is for, and where it ends. |
+| `service/` | The importers, in Kotlin; later the service. |
+| `framework/` | The [app framework](https://github.com/Atomtomate/constellate-framework), a submodule at a fixed commit. Changed there, never here. |
 | `scripts/` | The checks, and what makes a checkout ready: [`scripts/README.md`](scripts/README.md). |
 | `docs/friction/` | One note per time the way of working failed an agent. |
 | `.claude/agents/` | The shared agents, a submodule. Changed in `Atomtomate/agents`, never here. |
 | `.claude/agents.local.md` | This project's answers to them. |
-| `.githooks/` | `post-checkout` fills the submodule; `pre-commit` runs the build's checks. |
+| `.githooks/` | `post-checkout` fills the submodules; `pre-commit` runs the build's checks. |
 
 ## Style
 
