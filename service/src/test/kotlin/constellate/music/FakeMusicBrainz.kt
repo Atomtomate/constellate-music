@@ -198,7 +198,7 @@ fun composition(id: String, title: String, vararg marks: String) = """{
     "attributes": ${marks.map(::quoted)}, "work": {"id": "$id", "title": "$title"}
 }"""
 
-/** A song's tie to another: "forward" is to the one it was made from. */
+/** A song's tie to another; its [type] says which [direction] leads to the original. */
 fun tie(type: String, id: String, direction: String = "forward") = """{
     "type": "$type", "target-type": "recording", "direction": "$direction",
     "attributes": [], "recording": {"id": "$id", "title": "Elsewise"}

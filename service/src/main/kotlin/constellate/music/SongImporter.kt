@@ -9,6 +9,11 @@ import kotlinx.coroutines.flow.flow
 
 private val ON_MUSICBRAINZ = onMusicBrainz("recording")
 
+/** The kinds of tie whose original is behind "backward"; of any other kind, behind "forward". */
+private val ORIGINAL_BACKWARD = setOf(
+    "a cappella", "instrumental", "karaoke", "music video", "commentary", "first track release",
+)
+
 /** Brings a song from MusicBrainz, by its address there. */
 class SongImporter(private val musicBrainz: MusicBrainz) : Importer<MusicItem>() {
     override fun accepts(uri: String): Boolean = ON_MUSICBRAINZ.matches(uri)
@@ -52,9 +57,10 @@ internal fun songsOn(albums: List<Album>, releases: List<ReleaseAnswer>): List<S
         .map { recordings.getValue(it).toSong() }
 }
 
-/** Only "forward" ties lead to what this song was made from. */
+/** The songs this one was made from; the other ties lead to what was made from it. */
 private fun Recording.sources(): List<Source> = relations
-    .filter { it.targetType == "recording" && it.direction == "forward" }
+    .filter { it.targetType == "recording" }
+    .filter { it.direction == if (it.type in ORIGINAL_BACKWARD) "backward" else "forward" }
     .map { Source(it.type, address("recording", it.recording!!.id)) }
     .distinct()
     .sortedWith(compareBy(Source::songUri, Source::kind))

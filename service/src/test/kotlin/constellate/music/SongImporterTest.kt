@@ -96,6 +96,23 @@ class SongImporterTest {
     }
 
     @Test
+    fun `which way leads to the original depends on the kind of the tie`() = runTest {
+        val backward = listOf(
+            "a cappella", "instrumental", "karaoke", "music video", "commentary",
+            "first track release",
+        )
+        val ties = (backward + "edit").flatMap {
+            listOf(tie(it, ANA, "forward"), tie(it, BEN, "backward"))
+        }
+
+        val song = importing(recording(relations = ties))
+
+        val expected = backward.map { Source(it, at("recording", BEN)) } +
+            Source("edit", at("recording", ANA))
+        assertEquals(expected.toSet(), song.madeFrom.toSet())
+    }
+
+    @Test
     fun `a guest stays behind the artist who is printed first`() = runTest {
         val credit = listOf(credited(BEN, "B", " feat. "), credited(ANA, "A"))
 
