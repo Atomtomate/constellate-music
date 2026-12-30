@@ -3,15 +3,16 @@
 Music keeps the bands of [Constellate](https://github.com/Atomtomate/constellate), so that a concert
 can point to one.
 
-**It holds** bands, each with its members and links, their albums, and every song on those. A
-band and an artist are the same thing here. Music collects all of this on its own.
+**It holds** bands, each with its members and links, their albums, every song on those, and every
+other song that credits them. A band and an artist are the same thing here. Music collects all of
+this on its own.
 
 **It leaves to others**
 
 - Concerts: they have a date, so they are events, and an event points to its band.
 - People and how to reach them: Contacts.
-- What the owner says about an artist, an album or a song, such as a rating, a note or themes: their
-  collection, which is part of the knowledge base.
+- What the owner says about an artist, an album or a song, such as a rating, a genre, a note or
+  themes: their collection, which is part of the knowledge base. Friends may later rate there too.
 - The permanent id of a thing: the knowledge base, by decision 16 of
   [the general design](https://github.com/Atomtomate/constellate/blob/main/docs/design/general.md).
 

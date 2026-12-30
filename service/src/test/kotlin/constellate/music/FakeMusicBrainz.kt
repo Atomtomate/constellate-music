@@ -43,6 +43,7 @@ class FakeMusicBrainz(test: TestScope, answer: MockRequestHandler) {
     }
     val importer = ArtistImporter(client)
     val albums = AlbumImporter(client)
+    val songs = SongImporter(client)
 
     suspend fun import(uri: String = address(BAND)) = importer.import(uri).single()
 }
@@ -167,4 +168,42 @@ fun medium(
     ${pregap?.let { """, "pregap": $it""" }.orEmpty()}
 }"""
 
-fun track(song: String, title: String) = """{"title": "$title", "recording": {"id": "$song"}}"""
+fun track(
+    song: String,
+    title: String,
+    recording: String = recording(song, title),
+    length: Long? = null,
+    credit: List<String> = listOf(credited(BAND, "The Paper Herons")),
+) = """{"title": "$title", "length": $length, "artist-credit": $credit, "recording": $recording}"""
+
+fun recording(
+    id: String = SONG,
+    title: String = "Tide",
+    credit: List<String> = listOf(credited(BAND, "The Paper Herons")),
+    disambiguation: String = "",
+    length: Long? = null,
+    video: Boolean = false,
+    released: String? = null,
+    isrcs: List<String> = emptyList(),
+    relations: List<String> = emptyList(),
+) = """{
+    "id": "$id", "title": "$title", "disambiguation": "$disambiguation", "length": $length,
+    "video": $video, "first-release-date": ${quoted(released)}, "artist-credit": $credit,
+    "isrcs": ${isrcs.map(::quoted)}, "relations": $relations
+}"""
+
+/** A song's tie to a composition it plays. */
+fun composition(id: String, title: String, vararg marks: String) = """{
+    "type": "performance", "target-type": "work", "direction": "forward",
+    "attributes": ${marks.map(::quoted)}, "work": {"id": "$id", "title": "$title"}
+}"""
+
+/** A song's tie to another; its [type] says which [direction] leads to the original. */
+fun tie(type: String, id: String, direction: String = "forward") = """{
+    "type": "$type", "target-type": "recording", "direction": "$direction",
+    "attributes": [], "recording": {"id": "$id", "title": "Elsewise"}
+}"""
+
+/** A page of an artist's songs, of [count] in all. */
+fun recordings(vararg recordings: String, count: Int = recordings.size) =
+    """{"recording-count": $count, "recording-offset": 0, "recordings": ${recordings.toList()}}"""

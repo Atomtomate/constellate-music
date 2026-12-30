@@ -12,7 +12,10 @@ private val ON_SPOTIFY = Regex(
         """([0-9A-Za-z]{22})/?(?:\?.*)?""",
 )
 
-/** Brings an artist and every album with a release of theirs, by MusicBrainz or Spotify address. */
+/**
+ * Brings an artist by MusicBrainz or Spotify address, then every album with a release of theirs,
+ * then every song on those albums and every other song that credits the artist.
+ */
 class ArtistImporter(private val musicBrainz: MusicBrainz) : Importer<MusicItem>() {
     override fun accepts(uri: String): Boolean =
         ON_MUSICBRAINZ.matches(uri) || ON_SPOTIFY.matches(uri)
@@ -27,7 +30,21 @@ class ArtistImporter(private val musicBrainz: MusicBrainz) : Importer<MusicItem>
         emit(answer.toArtist())
         val releases = musicBrainz.releasesOfArtist(answer.id)
             ?: error("${address("artist", answer.id)} is there, but its releases are not")
-        completed(releases).toAlbums().forEach { emit(it) }
+        val all = completed(releases)
+        val albums = all.toAlbums()
+        albums.forEach { emit(it) }
+        val onAlbums = songsOn(albums, all)
+        onAlbums.forEach { emit(it) }
+        others(answer.id, onAlbums).forEach { emit(it) }
+    }
+
+    /** The artist's songs that are not among [came], by address. */
+    private suspend fun others(artist: Uuid, came: List<Song>): List<Song> {
+        val emitted = came.mapTo(HashSet()) { it.uri }
+        return musicBrainz.recordingsOfArtist(artist)
+            .map { it.toSong() }
+            .filterNot { it.uri in emitted }
+            .sortedBy { it.uri }
     }
 
     private suspend fun bySpotify(uri: String): ArtistAnswer {
