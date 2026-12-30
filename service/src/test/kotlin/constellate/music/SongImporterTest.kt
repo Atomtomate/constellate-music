@@ -90,17 +90,6 @@ class SongImporterTest {
     }
 
     @Test
-    fun `a remix names its original, and the original names the remix`() = runTest {
-        val remix = importing(recording(OTHER, relations = listOf(tie("remix", SONG))))
-        val original = importing(recording(relations = listOf(tie("remix", OTHER, "backward"))))
-
-        assertEquals(listOf(Tie("remix", at("recording", SONG))), remix.madeFrom)
-        assertEquals(emptyList(), remix.madeInto)
-        assertEquals(emptyList(), original.madeFrom)
-        assertEquals(listOf(Tie("remix", at("recording", OTHER))), original.madeInto)
-    }
-
-    @Test
     fun `which way leads to the original depends on the kind of the tie`() = runTest {
         val forward = listOf(
             "edit", "remaster", "compilation", "DJ-mix", "remix", "samples material", "mashes up",
