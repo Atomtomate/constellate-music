@@ -72,7 +72,7 @@ One line each, dated. A decision that needs its reasons argued gets a file under
   ratings: the owner sets those themselves, and friends may later rate too (the owner, 2026-12-30).
 - Music stores its imports in a Postgres of its own: an id for each artist, album and song that never
   changes and always leads to its thing, and every address it was known by. What is only read whole is
-  stored whole. A history of line-up changes comes later, with the check for news (the owner,
+  stored whole. Every line-up of a band it has seen is kept from the start (the owner,
   2026-12-30).
 - A request to MusicBrainz names this repository's address as its contact, and nobody's email (the
   owner, 2026-12-27).
