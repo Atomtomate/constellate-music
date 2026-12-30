@@ -13,12 +13,13 @@ data class Song(
     val video: Boolean,
     val released: String?,
     val isrcs: List<String>,
-    val madeFrom: List<Source>,
+    val madeFrom: List<Tie>,
+    val madeInto: List<Tie>,
     val works: List<Work>,
 ) : MusicItem
 
-/** A song another was made from, and how: "remix", "edit", "music video", ... */
-data class Source(val kind: String, val songUri: String)
+/** A tie to another song, and its kind: "remix", "edit", "music video", ... */
+data class Tie(val kind: String, val songUri: String)
 
 /** The composition a song plays, and how: "live", "cover", "instrumental", ... */
 data class Work(val uri: String, val title: String, val traits: List<String>)

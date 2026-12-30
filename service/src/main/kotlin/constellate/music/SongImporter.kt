@@ -9,8 +9,13 @@ import kotlinx.coroutines.flow.flow
 
 private val ON_MUSICBRAINZ = onMusicBrainz("recording")
 
-/** The kinds of tie whose original is behind "backward"; of any other kind, behind "forward". */
-private val ORIGINAL_BACKWARD = setOf(
+/** The kinds of tie whose "forward" leads to the source. */
+private val SOURCE_FORWARD = setOf(
+    "edit", "remaster", "compilation", "DJ-mix", "remix", "samples material", "mashes up",
+)
+
+/** The kinds of tie whose "backward" leads to the source. */
+private val SOURCE_BACKWARD = setOf(
     "a cappella", "instrumental", "karaoke", "music video", "commentary", "first track release",
 )
 
@@ -36,7 +41,8 @@ internal fun Recording.toSong() = Song(
     video = video,
     released = knownDate(firstReleaseDate),
     isrcs = isrcs.sorted(),
-    madeFrom = sources(),
+    madeFrom = ties(toSource = true),
+    madeInto = ties(toSource = false),
     works = works(),
 )
 
@@ -57,13 +63,19 @@ internal fun songsOn(albums: List<Album>, releases: List<ReleaseAnswer>): List<S
         .map { recordings.getValue(it).toSong() }
 }
 
-/** The songs this one was made from; the other ties lead to what was made from it. */
-private fun Recording.sources(): List<Source> = relations
+/** The ties to the songs this one was made from, or else to those made from it. */
+private fun Recording.ties(toSource: Boolean): List<Tie> = relations
     .filter { it.targetType == "recording" }
-    .filter { it.direction == if (it.type in ORIGINAL_BACKWARD) "backward" else "forward" }
-    .map { Source(it.type, address("recording", it.recording!!.id)) }
+    .filter { leadsToSource(it) == toSource }
+    .map { Tie(it.type, address("recording", it.recording!!.id)) }
     .distinct()
-    .sortedWith(compareBy(Source::songUri, Source::kind))
+    .sortedWith(compareBy(Tie::songUri, Tie::kind))
+
+private fun Recording.leadsToSource(tie: SongRelation): Boolean = when (tie.type) {
+    in SOURCE_FORWARD -> tie.direction == "forward"
+    in SOURCE_BACKWARD -> tie.direction == "backward"
+    else -> error("Unknown kind of tie '${tie.type}' of ${address("recording", id)}")
+}
 
 /** A composition may be named more than once, so its marks are joined. */
 private fun Recording.works(): List<Work> = relations

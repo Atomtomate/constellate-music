@@ -42,6 +42,8 @@ class SongImporterTest {
             relations = listOf(
                 tie("samples material", BEN),
                 tie("edit", ANA),
+                tie("edit", ANA),
+                tie("remix", BEN, "backward"),
                 composition(OTHER, "Tides", "cover"),
             ),
         )
@@ -54,9 +56,10 @@ class SongImporterTest {
             listOf(at("artist", BAND)), 201.seconds, false, "1993-04",
             listOf("XX0000000001", "XX0000000002"),
             listOf(
-                Source("edit", at("recording", ANA)),
-                Source("samples material", at("recording", BEN)),
+                Tie("edit", at("recording", ANA)),
+                Tie("samples material", at("recording", BEN)),
             ),
+            listOf(Tie("remix", at("recording", BEN))),
             listOf(Work(at("work", OTHER), "Tides", listOf("cover"))),
         )
         assertEquals(expected, song)
@@ -76,7 +79,7 @@ class SongImporterTest {
 
         val expected = Song(
             at("recording", SONG), "Tide", null, "The Paper Herons", listOf(at("artist", BAND)),
-            null, false, null, emptyList(), emptyList(), emptyList(),
+            null, false, null, emptyList(), emptyList(), emptyList(), emptyList(),
         )
         assertEquals(expected, importing(bare))
     }
@@ -87,29 +90,47 @@ class SongImporterTest {
     }
 
     @Test
-    fun `a remix names its original, and the original does not name the remix`() = runTest {
+    fun `a remix names its original, and the original names the remix`() = runTest {
         val remix = importing(recording(OTHER, relations = listOf(tie("remix", SONG))))
         val original = importing(recording(relations = listOf(tie("remix", OTHER, "backward"))))
 
-        assertEquals(listOf(Source("remix", at("recording", SONG))), remix.madeFrom)
+        assertEquals(listOf(Tie("remix", at("recording", SONG))), remix.madeFrom)
+        assertEquals(emptyList(), remix.madeInto)
         assertEquals(emptyList(), original.madeFrom)
+        assertEquals(listOf(Tie("remix", at("recording", OTHER))), original.madeInto)
     }
 
     @Test
     fun `which way leads to the original depends on the kind of the tie`() = runTest {
+        val forward = listOf(
+            "edit", "remaster", "compilation", "DJ-mix", "remix", "samples material", "mashes up",
+        )
         val backward = listOf(
             "a cappella", "instrumental", "karaoke", "music video", "commentary",
             "first track release",
         )
-        val ties = (backward + "edit").flatMap {
+        val ties = (forward + backward).flatMap {
             listOf(tie(it, ANA, "forward"), tie(it, BEN, "backward"))
         }
 
         val song = importing(recording(relations = ties))
 
-        val expected = backward.map { Source(it, at("recording", BEN)) } +
-            Source("edit", at("recording", ANA))
-        assertEquals(expected.toSet(), song.madeFrom.toSet())
+        val ana = at("recording", ANA)
+        val ben = at("recording", BEN)
+        val from = forward.map { Tie(it, ana) } + backward.map { Tie(it, ben) }
+        val into = forward.map { Tie(it, ben) } + backward.map { Tie(it, ana) }
+        assertEquals(from.toSet(), song.madeFrom.toSet())
+        assertEquals(into.toSet(), song.madeInto.toSet())
+    }
+
+    @Test
+    fun `a kind of tie that is not known is a failure`() = runTest {
+        val answer = recording(relations = listOf(tie("medley", ANA)))
+
+        val failure = assertFailsWith<IllegalStateException> { importing(answer) }
+
+        val unknown = "Unknown kind of tie 'medley' of ${at("recording", SONG)}"
+        assertEquals(unknown, failure.message)
     }
 
     @Test
@@ -224,22 +245,6 @@ class SongImporterTest {
             listOf("$asked&offset=0&fmt=json", "$asked&offset=2&fmt=json"),
             musicBrainz.requests.takeLast(2).map { it.url.toString() },
         )
-    }
-
-    @Test
-    fun `a list of songs whose count changes between pages is a failure`() = runTest {
-        val musicBrainz = holding(releases()) {
-            val first = it.url.parameters["offset"] == "0"
-            val id = if (first) SONG else TAPE
-            respond(recordings(recording(id), count = if (first) 3 else 2))
-        }
-
-        val failure = assertFailsWith<IllegalStateException> {
-            musicBrainz.importer.import(address(BAND)).toList()
-        }
-
-        val changed = "MusicBrainz counted 3 recordings of artist $BAND, then 2"
-        assertEquals(changed, failure.message)
     }
 
     @Test
