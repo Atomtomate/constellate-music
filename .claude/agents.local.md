@@ -27,6 +27,7 @@ For `service/`, by file:
 - `MusicBrainz.kt` is the only place that sends requests, and knows the pace, the tries and the shape
   of the answers.
 - `<Thing>Importer.kt` turns an address into items. It stores nothing.
+- `Import.kt` stores what an importer brings, and asks again for what did not come. It has no SQL.
 - `MusicStore.kt` holds the only SQL, and `src/main/resources/db/migration/` the tables. It knows nothing
   of MusicBrainz's answers.
 - The client is handed to an importer by its constructor; there is no global one.
