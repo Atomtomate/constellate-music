@@ -25,6 +25,20 @@ private const val API = "https://musicbrainz.org/ws/2"
 private const val AGENT = "constellate-music/0.1 (https://github.com/Atomtomate/constellate-music)"
 private val JSON = Json { ignoreUnknownKeys = true }
 
+/** A date as far as it is known: MusicBrainz writes "??" for an unknown part. */
+private val KNOWN_DATE = Regex("""^\d{4}(-\d\d){0,2}""")
+
+internal fun knownDate(date: String?): String? = date?.let { KNOWN_DATE.find(it)?.value }
+
+/** The page at MusicBrainz of the [kind] of thing with this id. */
+internal fun address(kind: String, id: Uuid): String = "https://musicbrainz.org/$kind/$id"
+
+/** The addresses of a [kind] of thing there; the first group is the id. */
+internal fun onMusicBrainz(kind: String) = Regex(
+    """https?://(?:www\.|beta\.)?musicbrainz\.org/$kind/""" +
+        """(\p{XDigit}{8}(?:-\p{XDigit}{4}){3}-\p{XDigit}{12})(?:/[a-z-]*)?(?:\?.*)?""",
+)
+
 /** Asks MusicBrainz, at the pace it allows. Throws when it gives no usable answer. */
 class MusicBrainz(
     engine: HttpClientEngine,
@@ -60,6 +74,47 @@ class MusicBrainz(
             parameter("resource", link)
             parameter("inc", "artist-rels")
         }?.relations?.mapNotNull { it.artist?.id }?.distinct().orEmpty()
+
+    /** Every release of an artist, or null when there is no such artist. */
+    suspend fun releasesOfArtist(id: Uuid): List<ReleaseAnswer>? = releases("artist", id)
+
+    /** Every release of an album, or null when there is no such album. */
+    suspend fun releasesOfAlbum(id: Uuid): List<ReleaseAnswer>? = releases("release-group", id)
+
+    /** How many releases each of these albums has, by the search, whose index may lag. */
+    suspend fun editionCounts(albums: List<Uuid>): Map<Uuid, Int> = albums
+        .chunked(100)
+        .flatMap { some ->
+            val found = ask<SearchAnswer>("release-group") {
+                parameter("query", some.joinToString(" OR ", "rgid:(", ")"))
+                parameter("limit", 100)
+            } ?: error("MusicBrainz has no search for albums")
+            found.albums
+        }
+        .associate { it.id to it.count }
+
+    /** All pages of them. Fails unless they keep one count, and as many releases came. */
+    private suspend fun releases(of: String, id: Uuid): List<ReleaseAnswer>? {
+        val releases = mutableListOf<ReleaseAnswer>()
+        var counted: Int? = null
+        do {
+            val page = ask<ReleasesAnswer>("release") {
+                parameter(of, id)
+                parameter("inc", "recordings release-groups artist-credits media")
+                parameter("limit", 100)
+                parameter("offset", releases.size)
+            } ?: if (releases.isEmpty()) return null else error("A later page of $of $id is gone")
+            releases += page.releases
+            counted = counted ?: page.count
+            check(page.count == counted) {
+                "MusicBrainz counted $counted releases of $of $id, then ${page.count}"
+            }
+        } while (page.releases.isNotEmpty() && releases.size < counted)
+        // One that came twice means the list shifted between pages, and another was passed over.
+        val came = releases.distinctBy { it.id }.size
+        check(came == counted) { "$came releases of $of $id came, MusicBrainz counts $counted" }
+        return releases
+    }
 
     /** One request, a second after any other. Null on a 404. */
     private suspend inline fun <reified T> ask(
@@ -127,3 +182,59 @@ data class Page(val resource: String)
 
 @Serializable
 data class UrlAnswer(val relations: List<Relation>)
+
+@Serializable
+data class ReleasesAnswer(
+    @SerialName("release-count") val count: Int,
+    val releases: List<ReleaseAnswer>,
+)
+
+@Serializable
+data class SearchAnswer(@SerialName("release-groups") val albums: List<FoundAlbum>)
+
+/** An album as the search names it; [count] is of its releases. */
+@Serializable
+data class FoundAlbum(val id: Uuid, val count: Int)
+
+@Serializable
+data class ReleaseAnswer(
+    val id: Uuid,
+    val title: String,
+    val disambiguation: String,
+    val date: String? = null,
+    val country: String? = null,
+    val status: String?,
+    @SerialName("release-group") val releaseGroup: ReleaseGroup,
+    val media: List<Medium>,
+)
+
+@Serializable
+data class ReleaseGroup(
+    val id: Uuid,
+    val title: String,
+    val disambiguation: String,
+    @SerialName("primary-type") val primaryType: String?,
+    @SerialName("secondary-types") val secondaryTypes: List<String>,
+    @SerialName("first-release-date") val firstReleaseDate: String? = null,
+    @SerialName("artist-credit") val artistCredit: List<Credit>,
+)
+
+/** One artist of several, as printed: [joinphrase] leads to the next. */
+@Serializable
+data class Credit(val name: String, val joinphrase: String, val artist: RelatedArtist)
+
+/** A disc or download. [pregap] is hidden before the first track. */
+@Serializable
+data class Medium(
+    val format: String?,
+    val title: String,
+    val pregap: TrackAnswer? = null,
+    val tracks: List<TrackAnswer> = emptyList(),
+    @SerialName("data-tracks") val dataTracks: List<TrackAnswer> = emptyList(),
+)
+
+@Serializable
+data class TrackAnswer(val title: String, val recording: Recording)
+
+@Serializable
+data class Recording(val id: Uuid)

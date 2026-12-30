@@ -64,6 +64,9 @@ One line each, dated. A decision that needs its reasons argued gets a file under
   importers of an artist, an album and a song, then the format for storing them, each reviewed by
   the owner; then one import of each, worked through with them; then a review of the whole, two or
   three artists to measure, and only then the full list (the owner, 2026-12-27).
+- An importer brings everything the source has of what it imports, marked as the source marks it,
+  bootlegs and promotions included; what is shown is filtered when it is read from Music's database.
+  An importer gives out no ids: Music's own come with the storage (the owner, 2026-12-27).
 - A request to MusicBrainz names this repository's address as its contact, and nobody's email (the
   owner, 2026-12-27).
 - What binds every project of Constellate binds this one: the

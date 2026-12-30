@@ -17,6 +17,11 @@ const val BAND = "00000000-0000-4000-8000-000000000001"
 const val OTHER = "00000000-0000-4000-8000-000000000002"
 const val ANA = "00000000-0000-4000-8000-000000000003"
 const val BEN = "00000000-0000-4000-8000-000000000004"
+const val ALBUM = "00000000-0000-4000-8000-000000000005"
+const val PRESSING = "00000000-0000-4000-8000-000000000006"
+const val REISSUE = "00000000-0000-4000-8000-000000000007"
+const val TAPE = "00000000-0000-4000-8000-000000000008"
+const val SONG = "00000000-0000-4000-8000-000000000009"
 const val SPOTIFY = "https://open.spotify.com/artist/InventedArtist00000001"
 
 fun address(id: String) = "https://musicbrainz.org/artist/$id"
@@ -37,6 +42,7 @@ class FakeMusicBrainz(test: TestScope, answer: MockRequestHandler) {
         delay(it)
     }
     val importer = ArtistImporter(client)
+    val albums = AlbumImporter(client)
 
     suspend fun import(uri: String = address(BAND)) = importer.import(uri).single()
 }
@@ -106,3 +112,59 @@ fun page(type: String, url: String, ended: Boolean = false) =
 fun linked(vararg ids: String) = """{"resource": "$SPOTIFY", "relations": ${
     ids.map { member(it, "Someone", type = "free streaming") }
 }}"""
+
+/** A page of releases, of [count] in all. */
+fun releases(vararg releases: String, count: Int = releases.size) =
+    """{"release-count": $count, "release-offset": 0, "releases": ${releases.toList()}}"""
+
+/** The search's answer: how many releases each album has. */
+fun counts(albums: Map<String, Int>) = """{"release-groups": ${
+    albums.map { """{"id": "${it.key}", "count": ${it.value}}""" }
+}}"""
+
+fun release(
+    id: String = PRESSING,
+    title: String = "Low Water",
+    date: String = "1993-04-02",
+    country: String? = "NZ",
+    status: String? = "Official",
+    disambiguation: String = "",
+    album: String = group(),
+    media: List<String> = listOf(medium(listOf(track(SONG, "Tide")))),
+) = """{
+    "id": "$id", "title": "$title", "disambiguation": "$disambiguation", "date": "$date",
+    "country": ${quoted(country)}, "status": ${quoted(status)}, "release-group": $album,
+    "media": $media
+}"""
+
+/** A release group, which is an album; [credit] is who it is by. */
+fun group(
+    id: String = ALBUM,
+    title: String = "Low Water",
+    released: String = "1993-04-02",
+    kind: String? = "Album",
+    traits: List<String> = emptyList(),
+    disambiguation: String = "",
+    credit: List<String> = listOf(credited(BAND, "The Paper Herons")),
+) = """{
+    "id": "$id", "title": "$title", "disambiguation": "$disambiguation",
+    "primary-type": ${quoted(kind)}, "secondary-types": ${traits.map(::quoted)},
+    "first-release-date": "$released", "artist-credit": $credit
+}"""
+
+fun credited(id: String, name: String, joinphrase: String = "") = """{
+    "name": "$name", "joinphrase": "$joinphrase", "artist": {"id": "$id", "name": "Elsewise"}
+}"""
+
+fun medium(
+    tracks: List<String>,
+    format: String? = "CD",
+    title: String = "",
+    pregap: String? = null,
+    data: List<String> = emptyList(),
+) = """{
+    "format": ${quoted(format)}, "title": "$title", "tracks": $tracks, "data-tracks": $data
+    ${pregap?.let { """, "pregap": $it""" }.orEmpty()}
+}"""
+
+fun track(song: String, title: String) = """{"title": "$title", "recording": {"id": "$song"}}"""

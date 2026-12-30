@@ -6,19 +6,13 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
-private val ON_MUSICBRAINZ = Regex(
-    """https?://(?:www\.|beta\.)?musicbrainz\.org/artist/""" +
-        """(\p{XDigit}{8}(?:-\p{XDigit}{4}){3}-\p{XDigit}{12})(?:/[a-z-]*)?(?:\?.*)?""",
-)
+private val ON_MUSICBRAINZ = onMusicBrainz("artist")
 private val ON_SPOTIFY = Regex(
     """(?:spotify:artist:|https?://open\.spotify\.com/(?:intl-[a-zA-Z-]+/)?artist/)""" +
         """([0-9A-Za-z]{22})/?(?:\?.*)?""",
 )
 
-/** A date as far as it is known: MusicBrainz writes "??" for an unknown part. */
-private val KNOWN_DATE = Regex("""^\d{4}(-\d\d){0,2}""")
-
-/** Brings an artist from MusicBrainz, by its address there or on Spotify. */
+/** Brings an artist and every album with a release of theirs, by MusicBrainz or Spotify address. */
 class ArtistImporter(private val musicBrainz: MusicBrainz) : Importer<MusicItem>() {
     override fun accepts(uri: String): Boolean =
         ON_MUSICBRAINZ.matches(uri) || ON_SPOTIFY.matches(uri)
@@ -31,6 +25,9 @@ class ArtistImporter(private val musicBrainz: MusicBrainz) : Importer<MusicItem>
             musicBrainz.artist(Uuid.parse(id)) ?: throw NotFound(uri)
         }
         emit(answer.toArtist())
+        val releases = musicBrainz.releasesOfArtist(answer.id)
+            ?: error("${address("artist", answer.id)} is there, but its releases are not")
+        completed(releases).toAlbums().forEach { emit(it) }
     }
 
     private suspend fun bySpotify(uri: String): ArtistAnswer {
@@ -39,18 +36,32 @@ class ArtistImporter(private val musicBrainz: MusicBrainz) : Importer<MusicItem>
         val link = "https://open.spotify.com/artist/${match.groupValues[1]}"
         val ids = musicBrainz.artistsWith(link)
         if (ids.isEmpty()) throw NotFound(uri)
-        check(ids.size == 1) { "Several artists have $uri: ${ids.joinToString { address(it) }}" }
+        check(ids.size == 1) {
+            "Several artists have $uri: ${ids.joinToString { address("artist", it) }}"
+        }
         val id = ids.single()
-        return musicBrainz.artist(id) ?: error("${address(id)} has $uri, but is not there")
+        return musicBrainz.artist(id)
+            ?: error("${address("artist", id)} has $uri, but is not there")
+    }
+
+    /** These releases, and the others of their albums. */
+    private suspend fun completed(releases: List<ReleaseAnswer>): List<ReleaseAnswer> {
+        val albums = releases.groupBy { it.releaseGroup.id }
+        val counts = musicBrainz.editionCounts(albums.keys.toList())
+        return albums.flatMap { (id, came) -> if (counts[id] == came.size) came else allOf(id) }
+    }
+
+    private suspend fun allOf(album: Uuid): List<ReleaseAnswer> {
+        val releases = musicBrainz.releasesOfAlbum(album).orEmpty()
+        check(releases.isNotEmpty()) {
+            "MusicBrainz has no release of ${address("release-group", album)}"
+        }
+        return releases
     }
 }
 
-private fun address(id: Uuid): String = "https://musicbrainz.org/artist/$id"
-
-private fun knownDate(date: String?): String? = date?.let { KNOWN_DATE.find(it)?.value }
-
 private fun ArtistAnswer.toArtist() = Artist(
-    uri = address(id),
+    uri = address("artist", id),
     name = name,
     disambiguation = disambiguation.ifEmpty { null },
     kind = type,
@@ -73,7 +84,7 @@ private fun ArtistAnswer.members(): List<Member> = relations
     .groupBy { relation ->
         val person = relation.artist!!
         Member(
-            uri = address(person.id),
+            uri = address("artist", person.id),
             name = person.name,
             roles = emptyList(),
             from = knownDate(relation.begin),
