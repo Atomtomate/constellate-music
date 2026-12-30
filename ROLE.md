@@ -33,5 +33,5 @@ in as a submodule at a fixed commit. What it knows about a band comes from
 - before another project points here:
   [the exchange](https://github.com/Atomtomate/constellate/blob/main/docs/design/exchange.md).
 
-**Follows** the shared design up to change 4. It stores nothing yet; if it comes to use
-Postgres, it runs one of its own (change 2).
+**Follows** the shared design up to change 4. It uses Postgres,
+one of its own (change 2). Nothing runs yet.
