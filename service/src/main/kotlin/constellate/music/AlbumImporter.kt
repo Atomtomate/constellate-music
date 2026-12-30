@@ -2,13 +2,14 @@ package constellate.music
 
 import constellate.framework.Importer
 import constellate.framework.NotFound
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 private val ON_MUSICBRAINZ = onMusicBrainz("release-group")
 
-/** Brings an album from MusicBrainz, by its address there. */
+/** Brings an album and every song on it from MusicBrainz, by the album's address there. */
 class AlbumImporter(private val musicBrainz: MusicBrainz) : Importer<MusicItem>() {
     override fun accepts(uri: String): Boolean = ON_MUSICBRAINZ.matches(uri)
 
@@ -18,7 +19,9 @@ class AlbumImporter(private val musicBrainz: MusicBrainz) : Importer<MusicItem>(
         val id = Uuid.parse(match.groupValues[1])
         val releases = musicBrainz.releasesOfAlbum(id) ?: throw NotFound(uri)
         check(releases.isNotEmpty()) { "MusicBrainz has no release of $uri" }
-        emit(releases.toAlbums().single())
+        val albums = releases.toAlbums()
+        emit(albums.single())
+        songsOn(albums, releases).forEach { emit(it) }
     }
 }
 
@@ -33,7 +36,7 @@ private fun ReleaseGroup.toAlbum(releases: List<ReleaseAnswer>) = Album(
     uri = address("release-group", id),
     title = title,
     disambiguation = disambiguation.ifEmpty { null },
-    artist = artistCredit.joinToString("") { it.name + it.joinphrase },
+    artist = artistCredit.printed(),
     artistUris = artistCredit.map { address("artist", it.artist.id) },
     kind = primaryType,
     traits = secondaryTypes.sorted(),
@@ -56,6 +59,12 @@ private fun ReleaseAnswer.toEdition() = Edition(
 private fun Medium.toDisc() = Disc(
     format = format,
     title = title.ifEmpty { null },
-    tracks = (listOfNotNull(pregap) + tracks + dataTracks)
-        .map { Track(address("recording", it.recording.id), it.title) },
+    tracks = allTracks.map { it.toTrack() },
+)
+
+private fun TrackAnswer.toTrack() = Track(
+    songUri = address("recording", recording.id),
+    title = title,
+    length = length?.milliseconds,
+    artist = artistCredit.printed(),
 )

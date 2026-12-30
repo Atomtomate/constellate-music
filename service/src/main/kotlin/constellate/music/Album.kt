@@ -1,5 +1,7 @@
 package constellate.music
 
+import kotlin.time.Duration
+
 /**
  * An album, single or EP, with all its editions, whoever they credit. An artist import has all
  * of them only as far as MusicBrainz's search has caught up.
@@ -30,5 +32,5 @@ data class Edition(
 /** One disc or download of an edition, hidden and data tracks included. */
 data class Disc(val format: String?, val title: String?, val tracks: List<Track>)
 
-/** A song's place on a disc, with its title as printed there. */
-data class Track(val songUri: String, val title: String)
+/** A song's place on a disc: title, length and artist as this edition has them. */
+data class Track(val songUri: String, val title: String, val length: Duration?, val artist: String)

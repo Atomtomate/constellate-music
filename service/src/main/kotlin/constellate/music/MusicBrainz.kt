@@ -30,6 +30,12 @@ private val KNOWN_DATE = Regex("""^\d{4}(-\d\d){0,2}""")
 
 internal fun knownDate(date: String?): String? = date?.let { KNOWN_DATE.find(it)?.value }
 
+/** The names of these artists, as printed. */
+internal fun List<Credit>.printed(): String = joinToString("") { it.name + it.joinphrase }
+
+/** What is asked of every song. */
+private const val OF_A_SONG = "artist-credits isrcs work-rels recording-rels"
+
 /** The page at MusicBrainz of the [kind] of thing with this id. */
 internal fun address(kind: String, id: Uuid): String = "https://musicbrainz.org/$kind/$id"
 
@@ -93,27 +99,53 @@ class MusicBrainz(
         }
         .associate { it.id to it.count }
 
-    /** All pages of them. Fails unless they keep one count, and as many releases came. */
-    private suspend fun releases(of: String, id: Uuid): List<ReleaseAnswer>? {
-        val releases = mutableListOf<ReleaseAnswer>()
+    /** The song with this id or an older one of its own, or null when there is none. */
+    suspend fun recording(id: Uuid): Recording? =
+        ask<Recording>("recording/$id") { parameter("inc", OF_A_SONG) }
+
+    /** Every song that credits an artist who is there; without a list, it fails. */
+    suspend fun recordingsOfArtist(id: Uuid): List<Recording> =
+        allPages("recordings of artist $id", Recording::id) { offset ->
+            ask<RecordingsAnswer>("recording") {
+                parameter("artist", id)
+                parameter("inc", OF_A_SONG)
+                parameter("limit", 100)
+                parameter("offset", offset)
+            }
+        } ?: error("MusicBrainz has no list of the recordings of artist $id")
+
+    private suspend fun releases(of: String, id: Uuid): List<ReleaseAnswer>? =
+        allPages("releases of $of $id", ReleaseAnswer::id) { offset ->
+            ask<ReleasesAnswer>("release") {
+                parameter(of, id)
+                // Only a list of releases takes "recording-level-rels".
+                parameter("inc", "recordings release-groups media recording-level-rels $OF_A_SONG")
+                parameter("limit", 100)
+                parameter("offset", offset)
+            }
+        }
+
+    /** All pages of a list, or null on a 404. Fails unless they keep one count and all came. */
+    private suspend fun <T> allPages(
+        what: String,
+        id: (T) -> Uuid,
+        page: suspend (offset: Int) -> ListAnswer<T>?,
+    ): List<T>? {
+        val entries = mutableListOf<T>()
         var counted: Int? = null
         do {
-            val page = ask<ReleasesAnswer>("release") {
-                parameter(of, id)
-                parameter("inc", "recordings release-groups artist-credits media")
-                parameter("limit", 100)
-                parameter("offset", releases.size)
-            } ?: if (releases.isEmpty()) return null else error("A later page of $of $id is gone")
-            releases += page.releases
-            counted = counted ?: page.count
-            check(page.count == counted) {
-                "MusicBrainz counted $counted releases of $of $id, then ${page.count}"
+            val answer = page(entries.size)
+                ?: if (entries.isEmpty()) return null else error("A later page of $what is gone")
+            entries += answer.entries
+            counted = counted ?: answer.count
+            check(answer.count == counted) {
+                "MusicBrainz counted $counted $what, then ${answer.count}"
             }
-        } while (page.releases.isNotEmpty() && releases.size < counted)
+        } while (answer.entries.isNotEmpty() && entries.size < counted)
         // One that came twice means the list shifted between pages, and another was passed over.
-        val came = releases.distinctBy { it.id }.size
-        check(came == counted) { "$came releases of $of $id came, MusicBrainz counts $counted" }
-        return releases
+        val came = entries.distinctBy(id).size
+        check(came == counted) { "$came $what came, MusicBrainz counts $counted" }
+        return entries
     }
 
     /** One request, a second after any other. Null on a 404. */
@@ -183,11 +215,23 @@ data class Page(val resource: String)
 @Serializable
 data class UrlAnswer(val relations: List<Relation>)
 
+/** One page of a list that has [count] entries in all. */
+interface ListAnswer<T> {
+    val count: Int
+    val entries: List<T>
+}
+
 @Serializable
 data class ReleasesAnswer(
-    @SerialName("release-count") val count: Int,
-    val releases: List<ReleaseAnswer>,
-)
+    @SerialName("release-count") override val count: Int,
+    @SerialName("releases") override val entries: List<ReleaseAnswer>,
+) : ListAnswer<ReleaseAnswer>
+
+@Serializable
+data class RecordingsAnswer(
+    @SerialName("recording-count") override val count: Int,
+    @SerialName("recordings") override val entries: List<Recording>,
+) : ListAnswer<Recording>
 
 @Serializable
 data class SearchAnswer(@SerialName("release-groups") val albums: List<FoundAlbum>)
@@ -231,10 +275,47 @@ data class Medium(
     val pregap: TrackAnswer? = null,
     val tracks: List<TrackAnswer> = emptyList(),
     @SerialName("data-tracks") val dataTracks: List<TrackAnswer> = emptyList(),
+) {
+    /** The hidden one, the listed ones and those of data, in that order. */
+    val allTracks: List<TrackAnswer> get() = listOfNotNull(pregap) + tracks + dataTracks
+}
+
+/** A song's place on a disc; [length] is in milliseconds. */
+@Serializable
+data class TrackAnswer(
+    val title: String,
+    val length: Long? = null,
+    @SerialName("artist-credit") val artistCredit: List<Credit>,
+    val recording: Recording,
+)
+
+/** A song; [length] is in milliseconds. */
+@Serializable
+data class Recording(
+    val id: Uuid,
+    val title: String,
+    val disambiguation: String,
+    val length: Long? = null,
+    val video: Boolean = false,
+    @SerialName("artist-credit") val artistCredit: List<Credit>,
+    @SerialName("first-release-date") val firstReleaseDate: String? = null,
+    val isrcs: List<String> = emptyList(),
+    val relations: List<SongRelation> = emptyList(),
+)
+
+/** A tie from a song to a composition or to another song; which of the two, [targetType] says. */
+@Serializable
+data class SongRelation(
+    val type: String,
+    @SerialName("target-type") val targetType: String,
+    val direction: String,
+    val attributes: List<String>,
+    val work: RelatedWork? = null,
+    val recording: RelatedSong? = null,
 )
 
 @Serializable
-data class TrackAnswer(val title: String, val recording: Recording)
+data class RelatedWork(val id: Uuid, val title: String)
 
 @Serializable
-data class Recording(val id: Uuid)
+data class RelatedSong(val id: Uuid)

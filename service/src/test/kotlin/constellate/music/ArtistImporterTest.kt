@@ -39,9 +39,13 @@ private val HERONS = listOf(
     page("social network", "https://old.herons.example", ended = true),
 )
 
-/** MusicBrainz where no artist has a release; [answer] replies to every other request. */
+/** MusicBrainz where no artist has a release or song; [answer] replies to every other request. */
 private fun TestScope.withoutReleases(answer: MockRequestHandler) = FakeMusicBrainz(this) {
-    if (it.url.encodedPath == "/ws/2/release") respond(releases()) else answer(it)
+    when (it.url.encodedPath) {
+        "/ws/2/release" -> respond(releases())
+        "/ws/2/recording" -> respond(recordings())
+        else -> answer(it)
+    }
 }
 
 class ArtistImporterTest {
@@ -133,7 +137,7 @@ class ArtistImporterTest {
         assertEquals(address(BAND), musicBrainz.import(asked).uri)
 
         assertEquals(SPOTIFY, musicBrainz.requests.first().url.parameters["resource"])
-        assertEquals(listOf(1.seconds, 1.seconds, 1.seconds), musicBrainz.pauses)
+        assertEquals(List(4) { 1.seconds }, musicBrainz.pauses)
     }
 
     @Test
