@@ -22,11 +22,11 @@ whose text is the framework's.
 
 For `service/`, by file:
 
-- `Artist.kt` and `Album.kt` hold what the importers bring. They know nothing of MusicBrainz's
-  answers.
+- `<Thing>.kt`, such as `Artist.kt`, holds what the importers bring. It knows nothing of
+  MusicBrainz's answers.
 - `MusicBrainz.kt` is the only place that sends requests, and knows the pace, the tries and the shape
   of the answers.
-- `ArtistImporter.kt` and `AlbumImporter.kt` turn an address into items. They store nothing.
+- `<Thing>Importer.kt` turns an address into items. It stores nothing.
 - The client is handed to an importer by its constructor; there is no global one.
 
 ## Where direction and the record live
