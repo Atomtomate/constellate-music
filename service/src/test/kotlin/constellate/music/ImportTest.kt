@@ -112,6 +112,19 @@ class ImportTest {
     }
 
     @Test
+    fun `what by others no longer comes is asked once, whether the source has it or not`() =
+        runBlocking {
+            source.answer(songAt(3), aSong(3, by = 9))
+            importArtist(aSong(1), aSong(3, by = 9), aSong(4, by = 9))
+
+            importArtist(aSong(1))
+            assertEquals(listOf(artistAt(1), songAt(3), songAt(4)), source.asked)
+
+            importArtist(aSong(1))
+            assertEquals(listOf(artistAt(1)), source.asked)
+        }
+
+    @Test
     fun `what did not come with the last whole import, by others, is not asked`() = runBlocking {
         // Band 8 is stored while this import runs, as by one beside it.
         importArtist(anArtist(8), aSong(1))

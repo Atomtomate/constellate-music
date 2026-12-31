@@ -36,7 +36,7 @@ CREATE TABLE artist (
     active_until text,
     ended boolean NOT NULL,
     links jsonb NOT NULL,
-    -- when the last import of all their albums and songs that ended whole began and ended
+    -- between which times all their albums and songs last came, in an import that ended whole
     whole_from timestamptz,
     whole_at timestamptz
 );

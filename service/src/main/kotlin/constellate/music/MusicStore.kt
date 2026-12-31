@@ -45,9 +45,9 @@ class MusicStore(private val database: DataSource) {
         }
     }
 
-    /** Notes that the import of all of [artist]'s albums and songs begun at [start] ended whole. */
-    suspend fun markWhole(artist: Uuid, start: Instant): Unit = connected {
-        update("UPDATE artist SET whole_from = ?, whole_at = now() WHERE id = ?", start, artist)
+    /** Notes that all of [artist]'s albums and songs came between [start] and [end]. */
+    suspend fun markWhole(artist: Uuid, start: Instant, end: Instant): Unit = connected {
+        update("UPDATE artist SET whole_from = ?, whole_at = ? WHERE id = ?", start, end, artist)
     }
 
     /** The database's clock, which dates all that is stored. */
@@ -215,8 +215,8 @@ private const val PUT_SONG = """
 /**
  * The albums and songs to ask again: those that the artist's last whole import brought, which holds
  * the things by others, and those that credit the artist; both only if older than this import. An
- * import that broke off leaves that time span, so a repeat finds the same. One address each, as the
- * source redirects the others.
+ * import that broke off leaves that time span as it was. One address each, as the source redirects
+ * the others.
  */
 private const val MISSED = """
     WITH me AS (
