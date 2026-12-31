@@ -17,8 +17,9 @@ class AlbumImporter(private val musicBrainz: MusicBrainz) : Importer<MusicItem>(
         val match =
             requireNotNull(ON_MUSICBRAINZ.matchEntire(uri)) { "Not an album's address: $uri" }
         val id = Uuid.parse(match.groupValues[1])
-        val releases = musicBrainz.releasesOfAlbum(id) ?: throw NotFound(uri)
-        check(releases.isNotEmpty()) { "MusicBrainz has no release of $uri" }
+        // An album without a release is only a title that MusicBrainz has not removed yet.
+        val releases = musicBrainz.releasesOfAlbum(id).orEmpty()
+        if (releases.isEmpty()) throw NotFound(uri)
         val albums = releases.toAlbums()
         emit(albums.single())
         songsOn(albums, releases).forEach { emit(it) }

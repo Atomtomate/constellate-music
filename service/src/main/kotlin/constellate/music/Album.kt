@@ -1,6 +1,7 @@
 package constellate.music
 
 import kotlin.time.Duration
+import kotlinx.serialization.Serializable
 
 /**
  * An album, single or EP, with all its editions, whoever they credit. An artist import has all
@@ -30,7 +31,9 @@ data class Edition(
 )
 
 /** One disc or download of an edition, hidden and data tracks included. */
+@Serializable
 data class Disc(val format: String?, val title: String?, val tracks: List<Track>)
 
 /** A song's place on a disc: title, length and artist as this edition has them. */
+@Serializable
 data class Track(val songUri: String, val title: String, val length: Duration?, val artist: String)

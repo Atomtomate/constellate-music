@@ -12,11 +12,15 @@ dependencies {
     api(libs.constellate.importer)
     api(libs.ktor.client.core)
     implementation(libs.kotlinx.json)
+    implementation(libs.postgresql)
+    // Brings Flyway itself.
+    implementation(libs.flyway.postgresql)
 
     // Its clock lets a test run a time limit out without waiting.
     testImplementation(libs.coroutines.test)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.kotlin.test)
+    testImplementation(libs.testcontainers.postgresql)
 }
 
 tasks.test {

@@ -1,6 +1,7 @@
 package constellate.music
 
 import constellate.framework.Item
+import kotlinx.serialization.Serializable
 
 /** Anything Music keeps. */
 sealed interface MusicItem : Item
@@ -21,6 +22,7 @@ data class Artist(
 ) : MusicItem
 
 /** One period of one person in a band. [roles] are the source's words, "original" among them. */
+@Serializable
 data class Member(
     val uri: String,
     val name: String,
@@ -31,4 +33,5 @@ data class Member(
 )
 
 /** A page about an artist, and what kind of page the source calls it. */
+@Serializable
 data class Link(val kind: String, val url: String)

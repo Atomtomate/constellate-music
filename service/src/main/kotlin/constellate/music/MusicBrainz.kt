@@ -45,6 +45,13 @@ internal fun onMusicBrainz(kind: String) = Regex(
         """(\p{XDigit}{8}(?:-\p{XDigit}{4}){3}-\p{XDigit}{12})(?:/[a-z-]*)?(?:\?.*)?""",
 )
 
+/** [uri] as [address] writes it, or null when it is no artist's, album's or song's there. */
+internal fun oneForm(uri: String): String? =
+    listOf("artist", "release-group", "recording").firstNotNullOfOrNull { kind ->
+        val match = onMusicBrainz(kind).matchEntire(uri)
+        match?.let { address(kind, Uuid.parse(it.groupValues[1])) }
+    }
+
 /** Asks MusicBrainz, at the pace it allows. Throws when it gives no usable answer. */
 class MusicBrainz(
     engine: HttpClientEngine,

@@ -170,13 +170,6 @@ class AlbumImporterTest {
     }
 
     @Test
-    fun `an album without any release is a failure`() = runTest {
-        val musicBrainz = answering(releases())
-
-        assertFailsWith<IllegalStateException> { musicBrainz.album() }
-    }
-
-    @Test
     fun `fewer releases than counted is a failure, after the artist has come`() = runTest {
         val musicBrainz = FakeMusicBrainz(this) {
             val offset = it.url.parameters["offset"]
@@ -210,6 +203,13 @@ class AlbumImporterTest {
         val album = musicBrainz.album(OTHER)
 
         assertEquals(page("release-group", ALBUM), album.uri)
+    }
+
+    @Test
+    fun `an album without any release is NotFound`() = runTest {
+        val musicBrainz = answering(releases())
+
+        assertFailsWith<NotFound> { musicBrainz.album() }
     }
 
     @Test
