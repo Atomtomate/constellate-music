@@ -11,8 +11,9 @@ CREATE TABLE thing (
 CREATE INDEX ON thing (merged_into) WHERE merged_into IS NOT NULL;
 
 CREATE FUNCTION keep_thing() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN RAISE EXCEPTION 'A thing is never deleted'; END $$;
-CREATE TRIGGER keep_thing BEFORE DELETE ON thing FOR EACH ROW EXECUTE FUNCTION keep_thing();
+BEGIN RAISE EXCEPTION 'A thing is never deleted and keeps its id'; END $$;
+CREATE TRIGGER keep_thing BEFORE DELETE OR UPDATE OF id ON thing
+    FOR EACH ROW EXECUTE FUNCTION keep_thing();
 
 -- Every address a thing was ever known by. All other tables name a thing by address (uri), be it
 -- here or not, and it is looked up here on reading.
@@ -35,7 +36,9 @@ CREATE TABLE artist (
     active_until text,
     ended boolean NOT NULL,
     links jsonb NOT NULL,
-    whole_at timestamptz -- when an import of all their albums and songs last ended whole
+    -- when the last import of all their albums and songs that ended whole began and ended
+    whole_from timestamptz,
+    whole_at timestamptz
 );
 
 -- An artist's members as the source had them, former ones included: a row each time the list

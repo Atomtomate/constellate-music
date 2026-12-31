@@ -5,6 +5,7 @@ import java.sql.PreparedStatement
 import java.sql.ResultSet
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.util.UUID
 import javax.sql.DataSource
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
@@ -25,7 +26,7 @@ class MusicStore(private val database: DataSource) {
     suspend fun store(item: MusicItem, asked: String? = null): Uuid = connected {
         autoCommit = false
         // One writer at a time, so that two imports never make two things of one address.
-        statement("SELECT pg_advisory_xact_lock(1)").execute()
+        statement("SELECT pg_advisory_xact_lock(1)").use { it.execute() }
         val id = thingOf(item, asked)
         when (item) {
             is Artist -> put(id, item)
@@ -38,20 +39,24 @@ class MusicStore(private val database: DataSource) {
 
     /** The addresses to ask again after all of an import of [artist], begun at [start], came. */
     suspend fun missed(artist: Uuid, start: Instant): List<String> = connected {
-        val since = start.toJavaInstant().atOffset(ZoneOffset.UTC)
-        statement(MISSED, artist, since).executeQuery().map { getString(1) }
+        query(MISSED, artist, start) {
+            val uri: String = getString(1)
+            uri
+        }
     }
 
-    /** Notes that an import of all of [artist]'s albums and songs has now ended whole. */
-    suspend fun markWhole(artist: Uuid): Unit = connected {
-        statement("UPDATE artist SET whole_at = now() WHERE id = ?", artist).executeUpdate()
+    /** Notes that the import of all of [artist]'s albums and songs begun at [start] ended whole. */
+    suspend fun markWhole(artist: Uuid, start: Instant): Unit = connected {
+        update("UPDATE artist SET whole_from = ?, whole_at = now() WHERE id = ?", start, artist)
     }
 
     /** The database's clock, which dates all that is stored. */
     suspend fun now(): Instant = connected {
-        val time = statement("SELECT now()").executeQuery()
-            .map { getObject(1, OffsetDateTime::class.java) }
-        time.single().toInstant().toKotlinInstant()
+        val times = query("SELECT now()") {
+            val time: OffsetDateTime = getObject(1, OffsetDateTime::class.java)
+            time.toInstant().toKotlinInstant()
+        }
+        times.single()
     }
 
     // Closing a connection before its commit rolls the transaction back.
@@ -70,61 +75,72 @@ private fun Connection.thingOf(item: MusicItem, asked: String?): Uuid {
         is Song -> "song"
     }
     val addresses = setOfNotNull(item.uri, asked)
-    val known = statement(KNOWN, addresses).executeQuery()
-        .map {
-            val thing = getObject("thing", java.util.UUID::class.java)
-            Address(getString("uri"), thing.toKotlinUuid())
-        }
+    val known = query(KNOWN, addresses) {
+        val uri: String = getString("uri")
+        val thing: UUID = getObject("thing", UUID::class.java)
+        Address(uri, thing.toKotlinUuid())
+    }
     // In the order of who stays.
     val things = known.map { it.thing }.distinct()
     val id = things.firstOrNull() ?: Uuid.generateV7()
-    statement(PUT_THING, id, kind).executeUpdate()
+    update(PUT_THING, id, kind)
     things.drop(1).forEach { merge(kind, it, id) }
     // A plain insert: an address that another thing took meanwhile fails the whole item.
     (addresses - known.map { it.uri }.toSet()).forEach {
-        statement("INSERT INTO address (uri, thing) VALUES (?, ?)", it, id).executeUpdate()
+        update("INSERT INTO address (uri, thing) VALUES (?, ?)", it, id)
     }
     return id
 }
 
 private fun Connection.merge(kind: String, other: Uuid, into: Uuid) {
-    statement("UPDATE address SET thing = ? WHERE thing = ?", into, other).executeUpdate()
-    statement("UPDATE edition SET album = ? WHERE album = ?", into, other).executeUpdate()
-    statement("DELETE FROM $kind WHERE id = ?", other).executeUpdate()
+    update("UPDATE address SET thing = ? WHERE thing = ?", into, other)
+    update("UPDATE edition SET album = ? WHERE album = ?", into, other)
+    update("DELETE FROM $kind WHERE id = ?", other)
     val point = "UPDATE thing SET merged_into = ? WHERE id = ? OR merged_into = ?"
-    statement(point, into, other, other).executeUpdate()
+    update(point, into, other, other)
 }
 
 private fun Connection.put(id: Uuid, artist: Artist) {
-    statement(
+    update(
         PUT_ARTIST, id, artist.name, artist.disambiguation, artist.kind, artist.country,
         artist.origin, artist.from, artist.until, artist.ended, Json.encodeToString(artist.links),
-    ).executeUpdate()
-    statement(PUT_LINEUP, id, Json.encodeToString(artist.members), id).executeUpdate()
+    )
+    update(PUT_LINEUP, id, Json.encodeToString(artist.members), id)
 }
 
 private fun Connection.put(id: Uuid, album: Album) {
-    statement(
+    update(
         PUT_ALBUM, id, album.title, album.disambiguation, album.artist, album.artistUris,
         album.kind, album.traits, album.released,
-    ).executeUpdate()
+    )
     album.editions.forEach {
-        statement(
+        update(
             PUT_EDITION, it.uri, id, it.title, it.disambiguation, it.released, it.country,
             it.status, Json.encodeToString(it.discs),
-        ).executeUpdate()
+        )
     }
 }
 
 private fun Connection.put(id: Uuid, song: Song) {
-    statement(
+    update(
         PUT_SONG, id, song.title, song.disambiguation, song.artist, song.artistUris,
         song.length?.inWholeMilliseconds?.toInt(), song.video, song.released, song.isrcs,
         Json.encodeToString(song.madeFrom), Json.encodeToString(song.madeInto),
         Json.encodeToString(song.works),
-    ).executeUpdate()
+    )
 }
 
+private fun Connection.update(sql: String, vararg values: Any?) {
+    statement(sql, *values).use { it.executeUpdate() }
+}
+
+private fun <T> Connection.query(
+    sql: String,
+    vararg values: Any?,
+    row: ResultSet.() -> T,
+): List<T> = statement(sql, *values).use { it.executeQuery().map(row) }
+
+/** For the caller to close. */
 private fun Connection.statement(sql: String, vararg values: Any?): PreparedStatement =
     prepareStatement(sql).apply {
         values.forEachIndexed { index, value -> setObject(index + 1, forJdbc(value)) }
@@ -132,6 +148,7 @@ private fun Connection.statement(sql: String, vararg values: Any?): PreparedStat
 
 private fun Connection.forJdbc(value: Any?): Any? = when (value) {
     is Uuid -> value.toJavaUuid()
+    is Instant -> value.toJavaInstant().atOffset(ZoneOffset.UTC)
     is Collection<*> -> createArrayOf("text", value.toTypedArray())
     else -> value
 }
@@ -196,26 +213,21 @@ private const val PUT_SONG = """
 """
 
 /**
- * What did not come since a time: the artist's albums and songs; albums left without an edition;
- * and songs on no edition that credit no artist kept here. The last two are how others' things
- * that came with this artist are seen again. One address each, as the source redirects the rest.
- * The loose songs are found as whole sets: an index look-up for every song takes half a minute.
+ * The albums and songs to ask again: those that the artist's last whole import brought, which holds
+ * the things by others, and those that credit the artist; both only if older than this import. An
+ * import that broke off leaves that time span, so a repeat finds the same. One address each, as the
+ * source redirects the others.
  */
 private const val MISSED = """
-    WITH me AS (SELECT array_agg(uri) AS uris FROM address WHERE thing = ?),
-    kept AS (SELECT uri FROM address JOIN artist ON id = thing),
-    listed AS (SELECT jsonb_array_elements_text(song_uris) AS uri FROM edition),
-    loose AS (
-        SELECT id FROM song
-        EXCEPT SELECT thing FROM address JOIN listed USING (uri)
-        EXCEPT SELECT id FROM song CROSS JOIN unnest(artist_uris) AS uri JOIN kept USING (uri)
+    WITH me AS (
+        SELECT whole_from, whole_at, ARRAY(SELECT uri FROM address WHERE thing = id) AS uris
+        FROM artist WHERE id = ?
     ),
     wanted AS (
         SELECT id FROM album, me WHERE artist_uris && uris
         UNION SELECT id FROM song, me WHERE artist_uris && uris
-        UNION SELECT id FROM album WHERE NOT EXISTS
-            (SELECT FROM edition WHERE edition.album = album.id)
-        UNION SELECT id FROM loose
+        UNION SELECT id FROM thing, me
+            WHERE kind <> 'artist' AND imported_at BETWEEN whole_from AND whole_at
     )
     SELECT min(uri) FROM wanted JOIN thing USING (id) JOIN address ON address.thing = id
     WHERE imported_at < ?

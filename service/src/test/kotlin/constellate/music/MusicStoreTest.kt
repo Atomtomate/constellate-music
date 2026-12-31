@@ -47,10 +47,7 @@ class MusicStoreTest {
     @Test
     fun `the one with a permanent id stays, and all that led to the other follow`() = runBlocking {
         val (first, permanent, third) = storeAll(aSong(1), aSong(2), aSong(3))
-        sql {
-            val update = "UPDATE thing SET permanent_id = 'P' WHERE id = '$third'"
-            createStatement().execute(update)
-        }
+        execute("UPDATE thing SET permanent_id = 'P' WHERE id = '$third'")
         store.store(aSong(2), asked = songAt(1))
 
         val kept = store.store(aSong(3), asked = songAt(2))
@@ -66,8 +63,10 @@ class MusicStoreTest {
         val album = store.store(anAlbum(1, anEdition(1, 1), anEdition(2, 1)))
         store.store(anAlbum(1, anEdition(1, 1)))
 
-        val older = "SELECT e.uri FROM edition e JOIN thing t ON t.id = album " +
-            "WHERE e.imported_at < t.imported_at"
+        val older = """
+            SELECT e.uri FROM edition e JOIN thing t ON t.id = album
+            WHERE e.imported_at < t.imported_at
+        """
         assertEquals(listOf(releaseAt(2)), rows(older))
 
         val other = store.store(anAlbum(2, anEdition(2, 1)))
@@ -107,14 +106,14 @@ class MusicStoreTest {
     }
 
     @Test
-    fun `no thing can be deleted`() = runBlocking {
-        store.store(aSong(1))
+    fun `not even a merged thing can be deleted or get another id`() = runBlocking {
+        val (_, merged) = storeAll(aSong(1), aSong(2))
+        store.store(aSong(2), asked = songAt(1))
 
-        val failure = assertFailsWith<SQLException> {
-            sql { createStatement().execute("DELETE FROM thing") }
+        listOf("DELETE FROM thing", "UPDATE thing SET id = gen_random_uuid()").forEach {
+            val failure = assertFailsWith<SQLException> { execute("$it WHERE id = '$merged'") }
+            assertContains(failure.message.orEmpty(), "never deleted and keeps its id")
         }
-
-        assertContains(failure.message.orEmpty(), "A thing is never deleted")
     }
 
     @Test

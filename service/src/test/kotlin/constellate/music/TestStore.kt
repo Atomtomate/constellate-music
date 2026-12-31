@@ -1,6 +1,7 @@
 package constellate.music
 
 import java.sql.Connection
+import java.sql.ResultSet
 import kotlin.time.Duration.Companion.milliseconds
 import org.flywaydb.core.Flyway
 import org.postgresql.ds.PGSimpleDataSource
@@ -20,17 +21,21 @@ private val database by lazy {
 
 /** A store on empty tables. */
 fun emptyStore(): MusicStore {
-    sql { createStatement().execute("TRUNCATE thing CASCADE") }
+    execute("TRUNCATE thing CASCADE")
     return MusicStore(database)
 }
 
-fun <T> sql(block: Connection.() -> T): T = database.connection.use(block)
+private fun <T> connected(block: Connection.() -> T): T = database.connection.use(block)
+
+fun execute(sql: String): Boolean = connected { createStatement().use { it.execute(sql) } }
 
 /** What a query finds, a line each row, its columns joined with a space. */
-fun rows(query: String): List<String> = sql {
-    val found = createStatement().executeQuery(query)
-    val columns = 1..found.metaData.columnCount
-    buildList { while (found.next()) add(columns.joinToString(" ") { "${found.getString(it)}" }) }
+fun rows(query: String): List<String> =
+    connected { createStatement().use { it.executeQuery(query).lines() } }
+
+private fun ResultSet.lines(): List<String> {
+    val columns = 1..metaData.columnCount
+    return buildList { while (next()) add(columns.joinToString(" ") { "${getString(it)}" }) }
 }
 
 /** The thing an address leads to now. */

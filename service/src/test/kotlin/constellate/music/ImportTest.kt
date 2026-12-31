@@ -59,9 +59,6 @@ class ImportTest {
 
     @Test
     fun `after a whole import, what did not come is asked again and found merged`() = runBlocking {
-        // Band 9 is not kept here; band 2 is, and its own import asks for its songs.
-        store.store(anArtist(2))
-        store.store(aSong(6, by = 2))
         importArtist(
             anAlbum(1, anEdition(1, 1)),
             anAlbum(2, anEdition(2, 2, 3), by = listOf(1, 9)), // a split
@@ -75,6 +72,14 @@ class ImportTest {
         source.answer(songAt(3), aSong(7, by = 9))
         source.answer(albumAt(1), anAlbum(3, anEdition(1, 1)))
         source.answer(albumAt(4), anAlbum(5, anEdition(4, 1), by = listOf(9)))
+        // The first import to show this breaks off; its repeat still finds what was merged.
+        source.answer(artistAt(1), flow {
+            emit(anArtist(1))
+            emit(anAlbum(2, anEdition(2, 2, 7), by = listOf(1, 9)))
+            emit(aSong(7, by = 9))
+            throw IOException("cut off")
+        })
+        assertFailsWith<IOException> { import.run(artistAt(1)) }
         importArtist(
             anAlbum(3, anEdition(1, 1)),
             anAlbum(2, anEdition(2, 2, 7), by = listOf(1, 9)),
@@ -94,16 +99,28 @@ class ImportTest {
 
     @Test
     fun `what the source no longer has stays as it is`() = runBlocking {
-        // Song 3 is by others, and stays on an edition: that is not one to ask about.
+        // Song 3 is by others: only the last whole import says that it came with this artist.
         importArtist(anAlbum(1, anEdition(1, 1, 3)), aSong(1), aSong(2), aSong(3, by = 9))
 
         importArtist()
 
-        val gone = listOf(albumAt(1), songAt(1), songAt(2))
+        val gone = listOf(albumAt(1), songAt(1), songAt(2), songAt(3))
         assertEquals((gone + artistAt(1)).sorted(), source.asked.sorted())
         assertEquals(listOf("Album 1"), rows("SELECT title FROM album"))
         assertEquals(listOf("3"), rows("SELECT count(*) FROM song"))
         assertEquals(listOf("t"), whole())
+    }
+
+    @Test
+    fun `what did not come with the last whole import, by others, is not asked`() = runBlocking {
+        // Band 8 is stored while this import runs, as by one beside it.
+        importArtist(anArtist(8), aSong(1))
+        source.answer(songAt(5), aSong(5, by = 9))
+        import.run(songAt(5))
+
+        importArtist(aSong(1))
+
+        assertEquals(listOf(artistAt(1)), source.asked)
     }
 
     @Test

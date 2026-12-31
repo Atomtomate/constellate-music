@@ -15,7 +15,7 @@ class Import(private val importers: List<Importer<MusicItem>>, private val store
         val named = bring(uri)
         if (named.item is Artist) {
             store.missed(named.id, start).forEach { askAgain(it) }
-            store.markWhole(named.id)
+            store.markWhole(named.id, start)
         }
         return named.id
     }
