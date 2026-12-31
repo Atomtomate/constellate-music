@@ -8,8 +8,8 @@ plan fills it; an agent that needs it reports that instead of inventing an answe
 
 | Agent | Owns | Never touches |
 |-------|------|---------------|
-| `impl-backend` | `service/` | everything else |
-| `impl-database`, `impl-frontend` | not used: `service/` is small, and has no database and no client yet | |
+| `impl-backend` | `service/`, the tables in it included | everything else |
+| `impl-database`, `impl-frontend` | not used: `service/` is small, and has no client yet | |
 
 `scripts/`, `.githooks/`, `.github/`, the documents and this file belong to the session.
 
@@ -27,6 +27,9 @@ For `service/`, by file:
 - `MusicBrainz.kt` is the only place that sends requests, and knows the pace, the tries and the shape
   of the answers.
 - `<Thing>Importer.kt` turns an address into items. It stores nothing.
+- `Import.kt` stores what an importer brings, and asks again for what did not come. It has no SQL.
+- `MusicStore.kt` holds the only SQL, and `src/main/resources/db/migration/` the tables. It knows nothing
+  of MusicBrainz's answers.
 - The client is handed to an importer by its constructor; there is no global one.
 
 ## Where direction and the record live
@@ -85,6 +88,7 @@ Session size: one session per pull request, the coordinator aside; `autoCompactW
 
 - Nothing private in the repository (root [`CLAUDE.md`](../CLAUDE.md#nothing-private-in-here)).
 - No test goes to the network, and none waits in real time for a pause.
+- A row of `thing` is never deleted and its id never changes.
 - No other part reads this service's database, and it reads no other part's
   ([decisions](../CLAUDE.md#decisions)).
 

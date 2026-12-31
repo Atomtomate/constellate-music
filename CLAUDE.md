@@ -70,6 +70,10 @@ One line each, dated. A decision that needs its reasons argued gets a file under
 - An artist's import brings every song that credits them, also those on no album of theirs. A song's
   details come except performers, producers and web links, which nothing uses yet, and genres and
   ratings: the owner sets those themselves, and friends may later rate too (the owner, 2026-12-30).
+- Music stores its imports in a Postgres of its own: an id for each artist, album and song that never
+  changes and always leads to its thing, and every address it was known by. What is only read whole is
+  stored whole. Every line-up of a band it has seen is kept from the start (the owner,
+  2026-12-30).
 - A request to MusicBrainz names this repository's address as its contact, and nobody's email (the
   owner, 2026-12-27).
 - What binds every project of Constellate binds this one: the
